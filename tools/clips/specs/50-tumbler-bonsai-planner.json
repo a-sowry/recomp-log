@@ -1,0 +1,37 @@
+{
+ "id": "50-tumbler-bonsai-planner",
+ "look": "pink",
+ "duration": 7.4,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Tumbler, bonsai, planner. The whole aesthetic."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "the whole aesthetic",
+   "t": 5.6
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "02-tumbler-and-forest",
+   3.4,
+   4.0,
+   2.4
+  ],
+  [
+   "33-lilac-sakura",
+   0.2,
+   8.0,
+   2.4
+  ],
+  [
+   "37-pink-meals",
+   3.2,
+   8.0,
+   2.6
+  ]
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "id": "57-pick-your-vibe",
+ "look": "white",
+ "duration": 20.4,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Pick your vibe",
+   "sub": "eight themes"
+  },
+  {
+   "t": 4.0,
+   "title": "Grow a flower"
+  },
+  {
+   "t": 7.0,
+   "title": "or a bonsai"
+  },
+  {
+   "t": 10.0,
+   "title": "or build a car"
+  },
+  {
+   "t": 12.0,
+   "title": "Pink flowers"
+  },
+  {
+   "t": 15.0,
+   "title": "Lilac sakura"
+  },
+  {
+   "t": 18.0,
+   "title": "Bubble cars"
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "which one are you?",
+   "t": 18.6
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "06-make-it-yours",
+   1.9,
+   9.6,
+   4.0
+  ],
+  [
+   "20-flower-garden",
+   0.3,
+   8.4,
+   3.0
+  ],
+  [
+   "09-bonsai-timelapse",
+   0.3,
+   8.4,
+   3.0
+  ],
+  [
+   "01-car-build",
+   7.5,
+   1.6,
+   2.0
+  ],
+  [
+   "32-pink-flowers",
+   0.2,
+   8.0,
+   3.0
+  ],
+  [
+   "33-lilac-sakura",
+   0.2,
+   8.0,
+   3.0
+  ],
+  [
+   "38-lilac-bubble-car",
+   9.0,
+   2.4,
+   2.4
+  ]
+ ],
+ "max_duration": 60
+}

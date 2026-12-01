@@ -1,0 +1,37 @@
+{
+ "id": "52-gave-me-a-bubble-car",
+ "look": "pink",
+ "duration": 6.4,
+ "captions": [
+  {
+   "t": 0,
+   "title": "This gym app gave me a bubble car."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "build yours",
+   "t": 4.6
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "38-lilac-bubble-car",
+   9.0,
+   2.4,
+   2.2
+  ],
+  [
+   "05-pink-dream-car",
+   7.6,
+   1.6,
+   1.8
+  ],
+  [
+   "02-tumbler-and-forest",
+   10.8,
+   3.6,
+   2.4
+  ]
+ ]
+}

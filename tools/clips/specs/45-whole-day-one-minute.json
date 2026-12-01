@@ -1,0 +1,43 @@
+{
+ "id": "45-whole-day-one-minute",
+ "look": "white",
+ "duration": 9.6,
+ "captions": [
+  {
+   "t": 0,
+   "title": "POV: you log your whole day in under a minute."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "track your day",
+   "t": 7.8
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "16-a-day-in-refyne",
+   2.4,
+   6.0,
+   2.4
+  ],
+  [
+   "16-a-day-in-refyne",
+   11.0,
+   4.0,
+   2.4
+  ],
+  [
+   "16-a-day-in-refyne",
+   16.4,
+   3.4,
+   2.0
+  ],
+  [
+   "16-a-day-in-refyne",
+   24.4,
+   4.0,
+   2.8
+  ]
+ ]
+}

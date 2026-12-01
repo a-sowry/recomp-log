@@ -1,0 +1,43 @@
+{
+ "id": "46-features-nobody-asked-for",
+ "look": "light",
+ "duration": 8.8,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Gym app features nobody asked for. You'll love them."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "you'll love them",
+   "t": 7.0
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "01-car-build",
+   7.5,
+   1.6,
+   1.8
+  ],
+  [
+   "09-bonsai-timelapse",
+   0.3,
+   8.4,
+   2.4
+  ],
+  [
+   "06-make-it-yours",
+   1.9,
+   9.6,
+   2.4
+  ],
+  [
+   "20-flower-garden",
+   0.3,
+   8.4,
+   2.2
+  ]
+ ]
+}

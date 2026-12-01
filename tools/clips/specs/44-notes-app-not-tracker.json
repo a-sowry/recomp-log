@@ -1,0 +1,37 @@
+{
+ "id": "44-notes-app-not-tracker",
+ "look": "white",
+ "duration": 7.6,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Your notes app is not a gym tracker."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "train with a plan",
+   "t": 5.8
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "12-progression-hint",
+   3.0,
+   4.5,
+   3.0
+  ],
+  [
+   "11-personal-best",
+   6.6,
+   1.6,
+   1.6
+  ],
+  [
+   "15-lift-progress",
+   5.0,
+   4.0,
+   3.0
+  ]
+ ]
+}

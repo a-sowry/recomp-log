@@ -1,0 +1,43 @@
+{
+ "id": "48-pink-gym-app-whos-in",
+ "look": "pink",
+ "duration": 9.0,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Pink gym app. Who's in?"
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "pink and lilac themes",
+   "t": 7.2
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "34-pink-coffee",
+   1.6,
+   8.2,
+   2.4
+  ],
+  [
+   "32-pink-flowers",
+   0.2,
+   8.0,
+   2.6
+  ],
+  [
+   "02-tumbler-and-forest",
+   3.4,
+   4.0,
+   2.0
+  ],
+  [
+   "02-tumbler-and-forest",
+   10.8,
+   3.6,
+   2.0
+  ]
+ ]
+}

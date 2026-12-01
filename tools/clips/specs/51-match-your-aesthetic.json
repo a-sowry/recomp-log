@@ -1,0 +1,37 @@
+{
+ "id": "51-match-your-aesthetic",
+ "look": "lilac",
+ "duration": 7.0,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Your gym app should match your aesthetic."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "eight themes",
+   "t": 5.2
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "06-make-it-yours",
+   1.9,
+   9.6,
+   3.2
+  ],
+  [
+   "05-pink-dream-car",
+   7.6,
+   1.6,
+   1.8
+  ],
+  [
+   "38-lilac-bubble-car",
+   9.0,
+   2.4,
+   2.0
+  ]
+ ]
+}

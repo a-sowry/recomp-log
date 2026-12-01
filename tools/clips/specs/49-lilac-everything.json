@@ -1,0 +1,43 @@
+{
+ "id": "49-lilac-everything",
+ "look": "lilac",
+ "duration": 8.8,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Lilac everything."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "lilac theme",
+   "t": 7.0
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "33-lilac-sakura",
+   0.2,
+   8.0,
+   2.4
+  ],
+  [
+   "35-lilac-plan",
+   3.0,
+   9.0,
+   2.4
+  ],
+  [
+   "38-lilac-bubble-car",
+   9.0,
+   2.4,
+   2.0
+  ],
+  [
+   "14-body-progress",
+   4.0,
+   4.0,
+   2.0
+  ]
+ ]
+}

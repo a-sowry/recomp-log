@@ -1,0 +1,89 @@
+{
+ "id": "54-everything-pink-edition",
+ "look": "pink",
+ "duration": 22.2,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Log your coffee",
+   "sub": "pink theme"
+  },
+  {
+   "t": 3.6,
+   "title": "Pick your starter meals",
+   "sub": "leave out what you can't have"
+  },
+  {
+   "t": 7.2,
+   "title": "Plan your week",
+   "sub": "and the shopping list builds itself"
+  },
+  {
+   "t": 10.8,
+   "title": "Celebrate every PB"
+  },
+  {
+   "t": 13.2,
+   "title": "Build a bubble car"
+  },
+  {
+   "t": 15.6,
+   "title": "Grow a sakura bonsai"
+  },
+  {
+   "t": 19.0,
+   "title": "Or a flower garden"
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "pink and lilac themes",
+   "t": 20.4
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "34-pink-coffee",
+   1.6,
+   8.2,
+   3.6
+  ],
+  [
+   "37-pink-meals",
+   3.2,
+   8.0,
+   3.6
+  ],
+  [
+   "35-lilac-plan",
+   3.0,
+   9.0,
+   3.6
+  ],
+  [
+   "36-lilac-pb",
+   7.6,
+   2.0,
+   2.4
+  ],
+  [
+   "38-lilac-bubble-car",
+   9.0,
+   2.4,
+   2.4
+  ],
+  [
+   "33-lilac-sakura",
+   0.2,
+   8.0,
+   3.4
+  ],
+  [
+   "32-pink-flowers",
+   0.2,
+   8.0,
+   3.2
+  ]
+ ],
+ "max_duration": 60
+}

@@ -1,0 +1,37 @@
+{
+ "id": "43-log-in-ten-seconds",
+ "look": "white",
+ "duration": 7.4,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Coffee, takeaway, water. Logged in seconds."
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "log it in seconds",
+   "t": 5.6
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "16-a-day-in-refyne",
+   2.4,
+   6.0,
+   2.6
+  ],
+  [
+   "16-a-day-in-refyne",
+   11.0,
+   4.0,
+   2.6
+  ],
+  [
+   "16-a-day-in-refyne",
+   16.4,
+   3.4,
+   2.2
+  ]
+ ]
+}

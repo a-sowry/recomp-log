@@ -1,0 +1,77 @@
+{
+ "id": "55-five-ways-consistent",
+ "look": "white",
+ "duration": 20.0,
+ "captions": [
+  {
+   "t": 0,
+   "title": "1. Every workout grows something"
+  },
+  {
+   "t": 4.0,
+   "title": "2. Every PB gets celebrated"
+  },
+  {
+   "t": 6.4,
+   "title": "3. A water goal to hit"
+  },
+  {
+   "t": 9.4,
+   "title": "4. A weekly summary",
+   "sub": "tap back to see any week"
+  },
+  {
+   "t": 13.0,
+   "title": "5. Know what to lift next"
+  },
+  {
+   "t": 16.6,
+   "title": "Pick a theme to match"
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "stay consistent",
+   "t": 18.2
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "09-bonsai-timelapse",
+   0.3,
+   8.4,
+   4.0
+  ],
+  [
+   "11-personal-best",
+   6.6,
+   1.6,
+   2.4
+  ],
+  [
+   "16-a-day-in-refyne",
+   16.4,
+   3.4,
+   3.0
+  ],
+  [
+   "13-weekly-summary",
+   1.0,
+   6.0,
+   3.6
+  ],
+  [
+   "12-progression-hint",
+   3.0,
+   4.5,
+   3.6
+  ],
+  [
+   "32-pink-flowers",
+   0.2,
+   8.0,
+   3.4
+  ]
+ ],
+ "max_duration": 60
+}

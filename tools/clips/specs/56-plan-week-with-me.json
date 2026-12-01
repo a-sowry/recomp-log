@@ -1,0 +1,68 @@
+{
+ "id": "56-plan-week-with-me",
+ "look": "mint",
+ "duration": 17.2,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Pick your eating style"
+  },
+  {
+   "t": 3.6,
+   "title": "Plan your week"
+  },
+  {
+   "t": 7.2,
+   "title": "Get your shopping list",
+   "sub": "in aisle order"
+  },
+  {
+   "t": 10.2,
+   "title": "Or the pink version",
+   "sub": "same plan, cuter"
+  },
+  {
+   "t": 13.6,
+   "title": "Or lilac"
+  },
+  {
+   "title": "Refyne fit",
+   "sub": "plan it, shop it",
+   "t": 15.4
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "08-starter-meals",
+   3.2,
+   8.0,
+   3.6
+  ],
+  [
+   "10-plan-and-shop",
+   1.9,
+   7.0,
+   3.6
+  ],
+  [
+   "17-plan-your-week",
+   22.5,
+   5.0,
+   3.0
+  ],
+  [
+   "37-pink-meals",
+   3.2,
+   8.0,
+   3.4
+  ],
+  [
+   "35-lilac-plan",
+   3.0,
+   9.0,
+   3.6
+  ]
+ ],
+ "max_duration": 60
+}
