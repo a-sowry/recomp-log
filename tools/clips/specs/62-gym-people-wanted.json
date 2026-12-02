@@ -1,0 +1,48 @@
+{
+ "id": "62-gym-people-wanted",
+ "look": "white",
+ "duration": 11.4,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Gym people wanted.",
+   "sub": "help me test my app"
+  },
+  {
+   "t": 6.0,
+   "title": "Tell me what's missing."
+  },
+  {
+   "t": 9.6,
+   "title": "Refyne fit",
+   "sub": "link in bio to join"
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "08-starter-meals",
+   3.2,
+   8.0,
+   3.0
+  ],
+  [
+   "10-plan-and-shop",
+   1.9,
+   7.0,
+   3.0
+  ],
+  [
+   "15-lift-progress",
+   5.0,
+   4.0,
+   3.0
+  ],
+  [
+   "20-flower-garden",
+   0.3,
+   8.4,
+   2.4
+  ]
+ ]
+}

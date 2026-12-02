@@ -1,0 +1,50 @@
+{
+ "id": "58-beta-testers-wanted",
+ "look": "white",
+ "duration": 9.6,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Beta testers wanted.",
+   "sub": "link in bio"
+  },
+  {
+   "t": 7.8,
+   "title": "Refyne fit",
+   "sub": "link in bio to test it"
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "07-takeaway-search",
+   3.4,
+   5.4,
+   2.0
+  ],
+  [
+   "01-car-build",
+   7.5,
+   1.6,
+   1.6
+  ],
+  [
+   "09-bonsai-timelapse",
+   0.3,
+   8.4,
+   2.0
+  ],
+  [
+   "12-progression-hint",
+   3.0,
+   4.5,
+   2.0
+  ],
+  [
+   "06-make-it-yours",
+   1.9,
+   9.6,
+   2.0
+  ]
+ ]
+}

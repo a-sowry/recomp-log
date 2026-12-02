@@ -1,0 +1,43 @@
+{
+ "id": "61-gym-girls-help-test",
+ "look": "pink",
+ "duration": 9.6,
+ "captions": [
+  {
+   "t": 0,
+   "title": "Gym girls, help me test my app."
+  },
+  {
+   "t": 7.8,
+   "title": "Refyne fit",
+   "sub": "link in bio to test it"
+  }
+ ],
+ "steps": [],
+ "montage": [
+  [
+   "34-pink-coffee",
+   1.6,
+   8.2,
+   2.4
+  ],
+  [
+   "32-pink-flowers",
+   0.2,
+   8.0,
+   2.6
+  ],
+  [
+   "38-lilac-bubble-car",
+   9.0,
+   2.4,
+   2.0
+  ],
+  [
+   "37-pink-meals",
+   3.2,
+   8.0,
+   2.6
+  ]
+ ]
+}
