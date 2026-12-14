@@ -794,7 +794,7 @@ details.dayedit[open] > summary::after { transform: rotate(-135deg); margin-top:
 .dayedit .progrow [data-k="min"] { grid-area: min; }
 .dayedit .progrow [data-k="max"] { grid-area: max; }
 .dayedit .progrow .del { grid-area: del; }
-.dayedit .progrow::after { content: "sets · min–max reps"; grid-area: hint; align-self: center; font-size: 12px; color: var(--muted); padding-left: 4px; }
+.dayedit .progrow [data-k="unit"] { grid-area: hint; font-size: 14px; padding: 6px 4px; min-width: 0; }
 
 /* starter meals picker */
 .sp-tabs { flex-wrap: wrap; }
@@ -916,3 +916,7 @@ details.dayedit[open] > summary::after { transform: rotate(-135deg); margin-top:
 .mydrink-ed { background: none; border: 0; color: var(--muted); font-size: 12px; text-decoration: underline; padding: 4px 6px; cursor: pointer; }
 .add-drink { background: none; border: 1px dashed var(--line); color: var(--muted); }
 .card.drink-ed { display: grid; gap: 10px; }
+
+/* exercise logging options (reps / time / both, total or per-side weight) */
+.ex-opts { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); }
+.ex-opts .seg { flex-wrap: wrap; }

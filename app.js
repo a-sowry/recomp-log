@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 81; // keep in step with VERSION in sw.js
+const APP_VERSION = 82; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -1045,17 +1045,41 @@ function lastFor(name, beforeDate, machine = '') {
   for (const s of sessionsSorted()) {
     if (s.date >= beforeDate) continue;
     const e = (s.exercises || []).find(x => x.name === name && (x.machine || '') === (machine || ''));
-    if (e && e.sets?.length) return { date: s.date, sets: e.sets };
+    if (e && e.sets?.length) return { date: s.date, sets: e.sets, ex: e };
   }
   return null;
 }
 // Half reps (partials) column: on if you've turned it on, or if you've ever logged them.
 function halfRepsOn() { const h = S.config?.halfReps; if (h === true || h === false) return h; return Object.values(S.sessions).some(s => (s.exercises || []).some(e => (e.sets || []).some(x => x.partials || x.drop?.partials))); }
 const DAY_HINTS = { Push: 'Chest, shoulders and triceps', Pull: 'Back and biceps', Legs: 'Quads, hamstrings, glutes and calves', Upper: 'Chest, back, shoulders and arms', Lower: 'Glutes, hamstrings, quads and calves' };
-function setTxt(st, steps) {
+/* Per-exercise logging options: reps, time (holds like planks) or both; weight as the total or per side of the bar.
+   Set kg is always saved as the TOTAL so progress, PBs and estimated maxes stay comparable. */
+const HOLD_RE = /plank|wall sit|dead ?hang|hollow (body )?hold|l-?sit|\bholds?\b|isometric|copenhagen/i;
+function fmtHold(s) { s = Math.round(+s || 0); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`; }
+function exPref(name, unit) {
+  const p = (S.config?.exPrefs || {})[(name || '').trim()] || {};
+  return { track: p.track || (unit === 'sec' || HOLD_RE.test(name || '') ? 'time' : 'reps'), wmode: p.wmode || 'total', bar: p.bar ?? 20 };
+}
+function exo(ex) { const p = exPref(ex.name, ex.unit); return { track: ex.track || p.track, wmode: ex.wmode || p.wmode, bar: ex.bar ?? p.bar }; }
+function saveExPref(name, patch) {
+  name = (name || '').trim(); if (!name) return;
+  const cfg = cfgCopy(); cfg.exPrefs = { ...(cfg.exPrefs || {}) }; cfg.exPrefs[name] = { ...(cfg.exPrefs[name] || {}), ...patch };
+  S.config = cfg; store.set('config', 'settings', cfg);
+}
+const sideOf = (total, bar) => (total === '' || total == null) ? '' : Math.max(0, Math.round(((+total - bar) / 2) * 100) / 100);
+const totalOf = (side, bar) => (side === '' || side == null) ? bar : bar + 2 * +side;
+function toSide(ex) { // rows are prefilled with totals; show them per side if this exercise is logged that way
+  const o = exo(ex); if (o.wmode !== 'side') return ex;
+  for (const r of ex.rows) { if (r.kg !== '' && r.kg != null) r.kg = sideOf(r.kg, o.bar); if (r.drop && r.drop.kg !== '' && r.drop.kg != null) r.drop.kg = sideOf(r.drop.kg, o.bar); }
+  return ex;
+}
+function setTxt(st, steps, e) {
   if (steps || st.unit === 'steps') return `${kgFmt(st.kg)}×${st.reps} steps`;
-  let t = `${kgFmt(st.kg)}×${st.reps}${st.partials ? ' +' + st.partials + ' half' : ''}`;
-  if (st.drop && st.drop.reps) t += ` → drop ${kgFmt(st.drop.kg)}×${st.drop.reps}${st.drop.partials ? ' +' + st.drop.partials + ' half' : ''}`;
+  const side = e?.wmode === 'side'; const bar = e?.bar ?? 20;
+  const w = kg => side ? `${kgFmt(sideOf(kg, bar))}/side` : kgFmt(kg);
+  if (st.secs && !st.reps) return `${st.kg ? w(st.kg) + ' kg × ' : ''}${fmtHold(st.secs)}`;
+  let t = `${w(st.kg)}×${st.reps}${st.partials ? ' +' + st.partials + ' half' : ''}${st.secs ? ` in ${fmtHold(st.secs)}` : ''}`;
+  if (st.drop && st.drop.reps) t += ` → drop ${w(st.drop.kg)}×${st.drop.reps}${st.drop.partials ? ' +' + st.drop.partials + ' half' : ''}`;
   return t;
 }
 function increment(name, kg) {
@@ -1102,20 +1126,23 @@ function renameMachine(name, from, to) {
 }
 function applyMachine(ex, machine) {
   ex.machine = machine; ex.machineEdit = false; const last = lastFor(ex.name, S.date, machine);
-  ex.rows.forEach((r, i) => { if (numOrNull(r.reps) > 0) return; const ls = last?.sets[i] || last?.sets[last.sets.length - 1]; r.kg = ls ? ls.kg : ''; r.ph = ls ? ls.reps : ''; });
+  const o = exo(ex);
+  ex.rows.forEach((r, i) => { if (numOrNull(r.reps) > 0 || numOrNull(r.secs) > 0) return; const ls = last?.sets[i] || last?.sets[last.sets.length - 1]; r.kg = ls ? (o.wmode === 'side' ? sideOf(ls.kg, o.bar) : ls.kg) : ''; r.ph = ls ? ls.reps || '' : ''; r.phs = ls?.secs || ''; });
   persistDraft(); render();
   toast(last ? `Filled in your last ${machine || 'free-weight'} weights` : `No history on ${machine || 'this'} yet, so it starts fresh`);
 }
 function hintFor(ex, last) {
   if (!last || !ex.max || STEP_EXERCISES.has(ex.name)) return '';
-  const work = last.sets;
+  const o = exo(ex); if (o.track !== 'reps' || ex.unit === 'sec') return '';
+  const W = kg => o.wmode === 'side' ? `${kgFmt(sideOf(kg, o.bar))} kg a side (${kgFmt(kg)} kg total)` : `${kgFmt(kg)} kg`;
+  const work = last.sets.filter(s => s.reps > 0); if (!work.length) return '';
   const topKg = Math.max(...work.map(s => s.kg));
   const atTop = work.filter(s => s.kg === topKg);
   const allHit = work.length >= ex.sets && atTop.every(s => s.reps >= ex.max) && atTop.length >= Math.min(ex.sets, work.length);
-  if (allHit) return `<span class="hint up">Every set hit ${ex.max} at ${kgFmt(topKg)} kg last time. Go up to ${kgFmt(topKg + increment(ex.name, topKg))} kg.</span>`;
+  if (allHit) return `<span class="hint up">Every set hit ${ex.max} at ${W(topKg)} last time. Go up to ${W(topKg + increment(ex.name, topKg))}.</span>`;
   const below = atTop.some(s => s.reps < ex.min);
-  if (below) return `<span class="hint hold">Below ${ex.min} reps at ${kgFmt(topKg)} kg last time. Stay at ${kgFmt(topKg)} kg, or drop one step, and build reps.</span>`;
-  return `<span class="hint hold">Stay at ${kgFmt(topKg)} kg and add reps until every set hits ${ex.max}.</span>`;
+  if (below) return `<span class="hint hold">Below ${ex.min} reps at ${W(topKg)} last time. Stay at ${W(topKg)}, or drop one step, and build reps.</span>`;
+  return `<span class="hint hold">Stay at ${W(topKg)} and add reps until every set hits ${ex.max}.</span>`;
 }
 function draftKey() { return S.date + '_' + S.trainDay; }
 function getDraft() {
@@ -1129,7 +1156,8 @@ function getDraft() {
   if (existing) {
     d = { note: existing.note || '', title: existing.name || '', wods: (existing.wods || []).map(wodToDraft), cardio: (existing.cardio || []).map(cardioToDraft), exercises: existing.exercises.map((e, i) => {
       const p = prog.find(x => x.name === e.name) || prog[i] || {};
-      return { name: e.name, machine: e.machine || '', sets: p.sets || e.sets.length, min: p.min, max: p.max, rows: e.sets.map(s => ({ kg: s.kg, reps: s.reps, partials: s.partials || '', drop: s.drop ? { kg: s.drop.kg, reps: s.drop.reps, partials: s.drop.partials || '' } : null })) };
+      return toSide({ name: e.name, machine: e.machine || '', sets: p.sets || e.sets.length, min: p.min, max: p.max, unit: p.unit, track: e.track || 'reps', wmode: e.wmode || 'total', bar: e.bar ?? 20,
+        rows: e.sets.map(s => ({ kg: s.kg, reps: s.reps || '', secs: s.secs || '', partials: s.partials || '', drop: s.drop ? { kg: s.drop.kg, reps: s.drop.reps, partials: s.drop.partials || '' } : null })) });
     }), fromSaved: true };
   } else {
     d = { note: '', exercises: prog.map(p => {
@@ -1137,9 +1165,9 @@ function getDraft() {
       const rows = [];
       for (let i = 0; i < p.sets; i++) {
         const ls = last?.sets[i] || last?.sets[last.sets.length - 1];
-        rows.push({ kg: ls ? ls.kg : '', reps: '', partials: '', drop: null, ph: ls ? ls.reps : '' });
+        rows.push({ kg: ls ? ls.kg : '', reps: '', secs: '', partials: '', drop: null, ph: ls ? ls.reps || '' : '', phs: ls?.secs || '' });
       }
-      return { name: p.name, machine, sets: p.sets, min: p.min, max: p.max, rows };
+      return toSide({ name: p.name, machine, sets: p.sets, min: p.min, max: p.max, unit: p.unit, rows });
     }) };
   }
   return (S.drafts[key] = d);
@@ -1172,27 +1200,44 @@ function viewTrain() {
   d.exercises.forEach((ex, ei) => {
     const steps = STEP_EXERCISES.has(ex.name);
     const last = lastFor(ex.name, S.date, ex.machine);
-    const scheme = ex.max ? `${ex.sets} set${ex.sets === 1 ? '' : 's'} · ${ex.min === ex.max ? ex.min : ex.min + '–' + ex.max} ${steps ? 'steps' : 'reps'}` : '';
-    const half = !steps && halfReps; const gc = half ? ' half' : '';
-    let rows = `<div class="sethead${gc}"><span>Set</span><span>kg</span><span>${steps ? 'Steps' : 'Reps'}</span>${half ? '<span>Half reps</span>' : ''}<span></span></div>`;
+    const o = exo(ex); const useReps = steps || o.track !== 'time'; const useSecs = !steps && o.track !== 'reps'; const side = !steps && o.wmode === 'side';
+    const rng = ex.min === ex.max ? ex.min : ex.min + '–' + ex.max;
+    const scheme = !ex.max ? '' : `${ex.sets} set${ex.sets === 1 ? '' : 's'}` + (ex.unit === 'sec' ? ` · ${rng} s` : useReps ? ` · ${rng} ${steps ? 'steps' : 'reps'}` : '');
+    const half = !steps && halfReps && useReps; const gc = half ? ' half' : '';
+    const k = 1 + (useReps ? 1 : 0) + (half ? 1 : 0) + (useSecs ? 1 : 0);
+    const gs = ` style="grid-template-columns:26px repeat(${k}, minmax(0, 1fr)) ${steps || !useReps ? '0px' : '84px'}"`;
+    let rows = `<div class="sethead${gc}"${gs}><span>Set</span><span>${side ? 'kg / side' : 'kg'}</span>${useReps ? `<span>${steps ? 'Steps' : 'Reps'}</span>` : ''}${half ? '<span>Half reps</span>' : ''}${useSecs ? '<span>Seconds</span>' : ''}<span></span></div>`;
     ex.rows.forEach((r, ri) => {
-      rows += `<div class="setrow${gc}"><span class="n">${ri + 1}</span>
-        <input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Set ${ri + 1} weight" data-f="kg" data-e="${ei}" data-r="${ri}" value="${r.kg ?? ''}" id="kg_${ei}_${ri}">
-        <input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} reps" data-f="reps" data-e="${ei}" data-r="${ri}" value="${r.reps ?? ''}" placeholder="${r.ph ?? ''}" id="rp_${ei}_${ri}">
-        ${steps ? '<span></span>' : `${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} half reps" data-f="partials" data-e="${ei}" data-r="${ri}" value="${r.partials ?? ''}" placeholder="0" id="pa_${ei}_${ri}">` : ''}
-        <button class="dropbtn" data-act="drop" data-e="${ei}" data-r="${ri}" aria-pressed="${!!r.drop}" aria-label="${r.drop ? 'Remove the drop set' : 'Add a drop set'} for set ${ri + 1}">${r.drop ? 'Drop set ×' : '+ Drop set'}</button>`}</div>`;
-      if (r.drop) rows += `<div class="setrow drop${gc}"><span class="n">↳</span>
-        <input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Drop weight" data-f="dkg" data-e="${ei}" data-r="${ri}" value="${r.drop.kg ?? ''}" id="dkg_${ei}_${ri}">
+      rows += `<div class="setrow${gc}"${gs}><span class="n">${ri + 1}</span>
+        <input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Set ${ri + 1} weight${side ? ' per side' : ''}" data-f="kg" data-e="${ei}" data-r="${ri}" value="${r.kg ?? ''}" id="kg_${ei}_${ri}"${useReps ? '' : ' placeholder="0"'}>
+        ${useReps ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} reps" data-f="reps" data-e="${ei}" data-r="${ri}" value="${r.reps ?? ''}" placeholder="${r.ph ?? ''}" id="rp_${ei}_${ri}">` : ''}
+        ${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} half reps" data-f="partials" data-e="${ei}" data-r="${ri}" value="${r.partials ?? ''}" placeholder="0" id="pa_${ei}_${ri}">` : ''}
+        ${useSecs ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} seconds" data-f="secs" data-e="${ei}" data-r="${ri}" value="${r.secs ?? ''}" placeholder="${r.phs ?? ''}" id="sc_${ei}_${ri}">` : ''}
+        ${steps || !useReps ? '<span></span>' : `<button class="dropbtn" data-act="drop" data-e="${ei}" data-r="${ri}" aria-pressed="${!!r.drop}" aria-label="${r.drop ? 'Remove the drop set' : 'Add a drop set'} for set ${ri + 1}">${r.drop ? 'Drop set ×' : '+ Drop set'}</button>`}</div>`;
+      if (r.drop && useReps && !steps) rows += `<div class="setrow drop${gc}"${gs}><span class="n">↳</span>
+        <input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Drop weight${side ? ' per side' : ''}" data-f="dkg" data-e="${ei}" data-r="${ri}" value="${r.drop.kg ?? ''}" id="dkg_${ei}_${ri}">
         <input type="number" inputmode="numeric" min="0" aria-label="Drop reps" data-f="dreps" data-e="${ei}" data-r="${ri}" value="${r.drop.reps ?? ''}" id="drp_${ei}_${ri}">
-        ${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Drop half reps" data-f="dpartials" data-e="${ei}" data-r="${ri}" value="${r.drop.partials ?? ''}" placeholder="0" id="dpa_${ei}_${ri}">` : ''}<span class="small muted drop-lbl">drop set</span></div>`;
+        ${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Drop half reps" data-f="dpartials" data-e="${ei}" data-r="${ri}" value="${r.drop.partials ?? ''}" placeholder="0" id="dpa_${ei}_${ri}">` : ''}${useSecs ? '<span></span>' : ''}<span class="small muted drop-lbl">drop set</span></div>`;
     });
+    const sideNote = side ? `<div class="small muted">Total = ${kgFmt(o.bar)} kg ${o.bar ? 'bar' : 'base'} + 2 × the weight per side.${(() => { const t = ex.rows.map(r => r.kg === '' || r.kg == null ? null : totalOf(r.kg, o.bar)).filter(x => x != null); return t.length ? ` Your sets: ${[...new Set(t)].map(x => kgFmt(x) + ' kg').join(', ')}.` : ''; })()}</div>` : '';
+    const opts = steps ? '' : ex.optOpen ? `<div class="ex-opts">
+        <div class="small muted">What to log</div>
+        <div class="seg" role="group" aria-label="What to log"><button type="button" data-act="exTrack" data-e="${ei}" data-v="reps" aria-pressed="${o.track === 'reps'}">Reps</button><button type="button" data-act="exTrack" data-e="${ei}" data-v="time" aria-pressed="${o.track === 'time'}">Time</button><button type="button" data-act="exTrack" data-e="${ei}" data-v="both" aria-pressed="${o.track === 'both'}">Reps + time</button></div>
+        <div class="small muted">Weight</div>
+        <div class="seg" role="group" aria-label="How to enter weight"><button type="button" data-act="exWmode" data-e="${ei}" data-v="total" aria-pressed="${!side}">Total weight</button><button type="button" data-act="exWmode" data-e="${ei}" data-v="side" aria-pressed="${side}">Per side</button></div>
+        ${side ? `<label class="f">Bar weight (kg)<input type="number" inputmode="decimal" step="0.5" min="0" data-f="bar" data-e="${ei}" value="${o.bar}" id="bar_${ei}"></label>
+        <div class="small muted">Olympic bar 20 kg, women's bar 15 kg, EZ bar about 10 kg. Use 0 for dumbbells or plate-loaded machines where you only count the plates.</div>` : ''}
+        <div class="small muted">Refyne remembers this for ${esc(ex.name || 'this exercise')} next time.</div>
+      </div>` : '';
     cards += `<div class="card ex">
       <div class="ex-head"><input type="text" data-ac="ex" autocomplete="off" aria-label="Exercise" placeholder="Search or pick an exercise" data-f="name" data-e="${ei}" value="${esc(ex.name)}" id="exn_${ei}"><span class="scheme">${scheme}</span></div>
       ${steps ? '' : machinePicker(ex, ei)}
-      ${last ? `<div class="last">Last (${fmtDay(last.date, { day: 'numeric', month: 'short' })}): ${last.sets.map(s => setTxt(s, steps)).join(', ')}</div>` : `<div class="last">No history for this exercise yet.</div>`}
+      ${last ? `<div class="last">Last (${fmtDay(last.date, { day: 'numeric', month: 'short' })}): ${last.sets.map(s => setTxt(s, steps, side ? { wmode: 'side', bar: o.bar } : last.ex)).join(', ')}</div>` : `<div class="last">No history for this exercise yet.</div>`}
       ${hintFor(ex, last)}
+      ${opts}
       <div class="sets">${rows}</div>
-      <div class="ex-foot"><button class="linkbtn" data-act="addSet" data-e="${ei}">+ Set</button>${ex.rows.length > 1 ? `<button class="linkbtn" data-act="rmSet" data-e="${ei}">− Set</button>` : ''}<button class="linkbtn" style="margin-left:auto;color:var(--muted)" data-act="rmEx" data-e="${ei}">Remove exercise</button></div>
+      ${sideNote}
+      <div class="ex-foot"><button class="linkbtn" data-act="addSet" data-e="${ei}">+ Set</button>${ex.rows.length > 1 ? `<button class="linkbtn" data-act="rmSet" data-e="${ei}">− Set</button>` : ''}${steps ? '' : `<button class="linkbtn" data-act="exOpts" data-e="${ei}" aria-expanded="${!!ex.optOpen}">${ex.optOpen ? 'Done' : 'Options'}</button>`}<button class="linkbtn" style="margin-left:auto;color:var(--muted)" data-act="rmEx" data-e="${ei}">Remove exercise</button></div>
     </div>`;
   });
   d.wods = d.wods || []; cards += d.wods.map(wodCard).join('');
@@ -1524,18 +1569,26 @@ function viewCardioProgress() {
 }
 async function saveSession() {
   const d = getDraft(); const key = draftKey();
-  const exercises = d.exercises.map(ex => ({
-    name: (ex.name || '').trim(), ...((ex.machine || '').trim() ? { machine: ex.machine.trim() } : {}),
-    sets: ex.rows.filter(r => numOrNull(r.reps) > 0).map(r => {
-      const st = { kg: numOrNull(r.kg) ?? 0, reps: numOrNull(r.reps), partials: numOrNull(r.partials) || 0 };
-      if (STEP_EXERCISES.has(ex.name)) st.unit = 'steps';
-      if (r.drop && numOrNull(r.drop.reps) > 0) st.drop = { kg: numOrNull(r.drop.kg) ?? 0, reps: numOrNull(r.drop.reps), partials: numOrNull(r.drop.partials) || 0 };
-      return st;
-    }),
-  })).filter(e => e.name && e.sets.length);
+  const exercises = d.exercises.map(ex => {
+    const steps = STEP_EXERCISES.has(ex.name); const o = exo(ex);
+    const useReps = steps || o.track !== 'time', useSecs = !steps && o.track !== 'reps', side = !steps && o.wmode === 'side';
+    const kgOf = v => side ? totalOf(numOrNull(v) ?? '', o.bar) : (numOrNull(v) ?? 0);
+    return {
+      name: (ex.name || '').trim(), ...((ex.machine || '').trim() ? { machine: ex.machine.trim() } : {}),
+      ...(o.track !== 'reps' && !steps ? { track: o.track } : {}), ...(side ? { wmode: 'side', bar: o.bar } : {}),
+      sets: ex.rows.filter(r => (useReps && numOrNull(r.reps) > 0) || (useSecs && numOrNull(r.secs) > 0)).map(r => {
+        const reps = useReps ? numOrNull(r.reps) || 0 : 0;
+        const st = { kg: kgOf(r.kg), reps, partials: reps ? numOrNull(r.partials) || 0 : 0 };
+        if (useSecs && numOrNull(r.secs) > 0) st.secs = numOrNull(r.secs);
+        if (steps) st.unit = 'steps';
+        if (useReps && r.drop && numOrNull(r.drop.reps) > 0) st.drop = { kg: kgOf(r.drop.kg), reps: numOrNull(r.drop.reps), partials: numOrNull(r.drop.partials) || 0 };
+        return st;
+      }),
+    };
+  }).filter(e => e.name && e.sets.length);
   const wods = (d.wods || []).map(wodFromDraft).filter(Boolean);
   const cardio = (d.cardio || []).map(cardioFromDraft).filter(Boolean);
-  if (!exercises.length && !wods.length && !cardio.length) { toast('Log reps on at least one set, a WOD result, or a cardio distance or time first.'); return; }
+  if (!exercises.length && !wods.length && !cardio.length) { toast('Log reps or a time on at least one set, a WOD result, or a cardio distance or time first.'); return; }
   const doc = { date: S.date, day: S.trainDay, exercises, note: d.note || '' }; if (wods.length) doc.wods = wods; if (cardio.length) doc.cardio = cardio;
   if (S.trainDay === 'Custom' && (d.title || '').trim()) doc.name = d.title.trim();
   else if (S.trainDay === 'Custom' && cardio.length && !exercises.length && !wods.length) doc.name = [...new Set(cardio.map(cardioLabel))].join(' + ');
@@ -1550,7 +1603,7 @@ async function saveSession() {
 }
 
 /* ---------- PROGRESS ---------- */
-function e1rm(st) { if (st.unit === 'steps') return st.kg; const r = Math.min(st.reps, 15); return st.kg * (1 + r / 30); }
+function e1rm(st) { if (st.unit === 'steps') return st.kg; if (!st.reps) return 0; const r = Math.min(st.reps, 15); return st.kg * (1 + r / 30); }
 function historyFor(key) {
   const out = [];
   for (const s of sessionsSorted().slice().reverse()) {
@@ -1558,7 +1611,7 @@ function historyFor(key) {
     if (!e || !e.sets?.length) continue;
     const best = e.sets.reduce((b, st) => e1rm(st) > e1rm(b) ? st : b, e.sets[0]);
     const top = e.sets.reduce((b, st) => (st.kg > b.kg || (st.kg === b.kg && st.reps > b.reps)) ? st : b, e.sets[0]);
-    out.push({ date: s.date, e1: e1rm(best), top, sets: e.sets, src: s.source, week: s.week });
+    out.push({ date: s.date, e1: e1rm(best), top, sets: e.sets, ex: e, hold: Math.max(0, ...e.sets.map(x => x.secs || 0)), src: s.source, week: s.week });
   }
   return out;
 }
@@ -1609,10 +1662,12 @@ function viewProgress() {
   if (!S.progressEx || !lastUse[S.progressEx]) S.progressEx = names.includes('Back squat') ? 'Back squat' : names[0];
   const h = historyFor(S.progressEx);
   const steps = STEP_EXERCISES.has(S.progressEx);
-  const pts = h.map(x => ({ x: fromISO(x.date).getTime(), y: steps ? x.top.kg : x.e1, y2: steps ? null : x.top.kg }));
+  const timed = h.every(x => x.sets.every(s => s.secs && !s.reps));
+  if (timed) h.forEach(x => { x.e1 = x.hold; });
+  const pts = h.map(x => ({ x: fromISO(x.date).getTime(), y: steps ? x.top.kg : x.e1, y2: steps || timed ? null : x.top.kg }));
   const first = h[0], last = h[h.length - 1];
   const best = h.reduce((b, x) => x.e1 > b.e1 ? x : b, h[0]);
-  const change = first && last ? ((last.e1 - first.e1) / first.e1) * 100 : 0;
+  const change = first && last && first.e1 ? ((last.e1 - first.e1) / first.e1) * 100 : 0;
   // summary of current program lifts
   const prog = program(); const seen = new Set(); let sumRows = '';
   for (const d of splitDays()) for (const p0 of prog[d]) for (const key of [p0.name, ...machinesFor(p0.name).map(m => `${p0.name} · ${m}`)]) {
@@ -1621,7 +1676,7 @@ function viewProgress() {
     const hh = historyFor(key); if (!hh.length) continue;
     const f = hh[0], l = hh[hh.length - 1]; const ch = hh.length > 1 ? ((l.e1 - f.e1) / f.e1) * 100 : null;
     const st = STEP_EXERCISES.has(p0.name);
-    sumRows += `<tr><td><button class="linkbtn" data-act="pickEx" data-v="${esc(p.name)}">${esc(p.name)}</button><div class="small muted">${d}</div></td><td>${setTxt(l.top, st)}</td><td class="r">${st ? '' : kgFmt(r1(l.e1))}</td><td class="r ${ch == null ? '' : ch >= 0 ? 'up-txt' : 'down-txt'}">${ch == null ? '–' : (ch >= 0 ? '+' : '') + r0(ch) + '%'}</td></tr>`;
+    sumRows += `<tr><td><button class="linkbtn" data-act="pickEx" data-v="${esc(p.name)}">${esc(p.name)}</button><div class="small muted">${d}</div></td><td>${setTxt(l.top, st, l.ex)}</td><td class="r">${st || !l.e1 ? '' : kgFmt(r1(l.e1))}</td><td class="r ${ch == null ? '' : ch >= 0 ? 'up-txt' : 'down-txt'}">${ch == null ? '–' : (ch >= 0 ? '+' : '') + r0(ch) + '%'}</td></tr>`;
   }
   return `${weeklyCard()}
   <section class="sec"><h2>Lift</h2>
@@ -1629,16 +1684,17 @@ function viewProgress() {
   </section>
   <section class="card" style="display:grid;gap:12px">
     <div class="stat3">
-      <div class="s"><span>${steps ? 'Latest' : 'Est. max now'}</span><b>${steps ? kgFmt(last.top.kg) : kgFmt(r1(last.e1))} kg</b></div>
-      <div class="s"><span>${steps ? 'Sessions' : 'Best est. max'}</span><b>${steps ? h.length : kgFmt(r1(best.e1)) + ' kg'}</b></div>
+      ${timed ? `<div class="s"><span>Latest hold</span><b>${fmtHold(last.e1)}</b></div>
+      <div class="s"><span>Longest hold</span><b>${fmtHold(best.e1)}</b></div>` : `<div class="s"><span>${steps ? 'Latest' : 'Est. max now'}</span><b>${steps ? kgFmt(last.top.kg) : kgFmt(r1(last.e1))} kg</b></div>
+      <div class="s"><span>${steps ? 'Sessions' : 'Best est. max'}</span><b>${steps ? h.length : kgFmt(r1(best.e1)) + ' kg'}</b></div>`}
       <div class="s"><span>Since ${fmtDay(first.date, { day: 'numeric', month: 'short' })}</span><b class="${change >= 0 ? 'up-txt' : 'down-txt'}">${h.length > 1 ? (change >= 0 ? '+' : '') + r0(change) + '%' : '–'}</b></div>
     </div>
-    ${lineChart(pts, { label: S.progressEx + ' progress', unit: ' kg', second: !steps })}
-    <div class="legend">${steps ? '<span><i style="background:var(--red)"></i>Weight carried</span>' : '<span><i style="background:var(--red)"></i>Estimated max lift (from your best set)</span><span><i style="background:var(--surface);border:1.5px solid var(--muted)"></i>Heaviest weight used</span>'}</div>
+    ${timed ? lineChart(pts, { label: S.progressEx + ' progress', unit: '', fmt: fmtHold, noun: 'exercise' }) : lineChart(pts, { label: S.progressEx + ' progress', unit: ' kg', second: !steps })}
+    <div class="legend">${timed ? '<span><i style="background:var(--red)"></i>Longest hold each session</span>' : steps ? '<span><i style="background:var(--red)"></i>Weight carried</span>' : '<span><i style="background:var(--red)"></i>Estimated max lift (from your best set)</span><span><i style="background:var(--surface);border:1.5px solid var(--muted)"></i>Heaviest weight used</span>'}</div>
   </section>
   <section class="sec"><h2>Every session <span class="aside">${h.length} logged</span></h2>
     <div class="card tablewrap"><table><thead><tr><th>Date</th><th>Sets</th></tr></thead><tbody>
-    ${h.slice().reverse().map(x => `<tr><td style="white-space:nowrap">${fmtDay(x.date, { day: 'numeric', month: 'short' })}${x.src === 'spreadsheet' ? `<div class="small muted">Sheet wk ${x.week}</div>` : ''}</td><td>${x.sets.map(s => setTxt(s, steps)).join(', ')}</td></tr>`).join('')}
+    ${h.slice().reverse().map(x => `<tr><td style="white-space:nowrap">${fmtDay(x.date, { day: 'numeric', month: 'short' })}${x.src === 'spreadsheet' ? `<div class="small muted">Sheet wk ${x.week}</div>` : ''}</td><td>${x.sets.map(s => setTxt(s, steps, x.ex)).join(', ')}</td></tr>`).join('')}
     </tbody></table></div>
   </section>
   <section class="sec"><h2>Your program, first log vs latest</h2>
@@ -2853,13 +2909,15 @@ function detectPBs(doc, key) {
   const pbs = [];
   for (const ex of doc.exercises) {
     if (STEP_EXERCISES.has(ex.name) || !ex.sets.length) continue;
-    let prevBest = 0, prevMax = 0, had = false;
+    let prevBest = 0, prevMax = 0, prevHold = 0, had = false;
     for (const [id, s] of Object.entries(S.sessions)) {
       if (id === key) continue;
       const e = (s.exercises || []).find(x => vkey(x) === vkey(ex)); if (!e) continue;
-      for (const st of e.sets || []) { had = true; prevBest = Math.max(prevBest, e1rm(st)); prevMax = Math.max(prevMax, st.kg); }
+      for (const st of e.sets || []) { had = true; prevBest = Math.max(prevBest, e1rm(st)); prevMax = Math.max(prevMax, st.kg); prevHold = Math.max(prevHold, st.secs || 0); }
     }
     if (!had) continue;
+    const nowHold = Math.max(0, ...ex.sets.map(s => s.secs || 0));
+    if (ex.track === 'time') { if (nowHold > prevHold && prevHold > 0) pbs.push({ name: vkey(ex), text: `${fmtHold(nowHold)}, your longest yet (up from ${fmtHold(prevHold)})` }); continue; }
     const best = ex.sets.reduce((b, st) => e1rm(st) > e1rm(b) ? st : b, ex.sets[0]);
     const nowE = e1rm(best), nowMax = Math.max(...ex.sets.map(s => s.kg));
     if (nowMax > prevMax + 1e-9) pbs.push({ name: vkey(ex), text: `${kgFmt(nowMax)} kg, your heaviest yet (up from ${kgFmt(prevMax)} kg)` });
@@ -3627,8 +3685,9 @@ function exRow(p, k) {
   return `<div class="progrow">
       <input type="text" data-ac="ex" autocomplete="off" value="${esc(p.name || '')}" data-k="name" aria-label="Exercise" id="pg_${k}_n" placeholder="Search or pick an exercise">
       <input type="number" min="1" max="10" value="${p.sets || 3}" data-k="sets" aria-label="Sets" id="pg_${k}_s">
-      <input type="number" min="1" max="50" value="${p.min || 8}" data-k="min" aria-label="Min reps" id="pg_${k}_a">
-      <input type="number" min="1" max="50" value="${p.max || 12}" data-k="max" aria-label="Max reps" id="pg_${k}_b">
+      <input type="number" min="1" max="600" value="${p.min || 8}" data-k="min" aria-label="Min reps or seconds" id="pg_${k}_a">
+      <input type="number" min="1" max="600" value="${p.max || 12}" data-k="max" aria-label="Max reps or seconds" id="pg_${k}_b">
+      <select data-k="unit" aria-label="Reps or seconds" id="pg_${k}_u"><option value="reps">reps</option><option value="sec"${p.unit === 'sec' ? ' selected' : ''}>seconds</option></select>
       <button type="button" class="del" data-act="pgDel" aria-label="Remove exercise">×</button></div>`;
 }
 const WD_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -3663,7 +3722,7 @@ function readSplitFromSheet() { // -> { split, program } from the Settings edito
       const g = k => row.querySelector(`[data-k="${k}"]`)?.value ?? '';
       const ex = g('name').trim(); if (!ex) return;
       const min = Math.max(1, +g('min') || 8), max = Math.max(min, +g('max') || min);
-      exs.push({ name: ex, sets: Math.max(1, Math.min(10, +g('sets') || 3)), min, max });
+      exs.push({ name: ex, sets: Math.max(1, Math.min(10, +g('sets') || 3)), min, max, ...(g('unit') === 'sec' ? { unit: 'sec' } : {}) });
     });
     split.push({ name: n, wd }); program[n] = exs;
   });
@@ -3772,7 +3831,15 @@ document.addEventListener('click', async e => {
       lsSet('rl:trainPick', picks); render(); break;
     }
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
-    case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', partials: '', drop: null, ph: l?.ph ?? '' }); persistDraft(); render(); break; }
+    case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
+    case 'exOpts': { const ex = D().exercises[b.dataset.e]; ex.optOpen = !ex.optOpen; persistDraft(); render(); break; }
+    case 'exTrack': { const ex = D().exercises[b.dataset.e]; ex.track = b.dataset.v; saveExPref(ex.name, { track: ex.track }); persistDraft(); render(); break; }
+    case 'exWmode': {
+      const ex = D().exercises[b.dataset.e]; const o = exo(ex); const v = b.dataset.v; if (o.wmode === v) break;
+      const conv = x => (x === '' || x == null) ? x : v === 'side' ? sideOf(x, o.bar) : totalOf(x, o.bar);
+      for (const r of ex.rows) { r.kg = conv(r.kg); if (r.drop) r.drop.kg = conv(r.drop.kg); }
+      ex.wmode = v; saveExPref(ex.name, { wmode: v }); persistDraft(); render(); break;
+    }
     case 'rmSet': { D().exercises[b.dataset.e].rows.pop(); persistDraft(); render(); break; }
     case 'rmEx': { D().exercises.splice(+b.dataset.e, 1); persistDraft(); render(); break; }
     case 'cardioAdd': { const d = getDraft(); d.cardio = d.cardio || []; const prev = d.cardio[d.cardio.length - 1]; d.cardio.push(newCardio(prev?.type || lastCardioType())); persistDraft(); render(); setTimeout(() => document.getElementById(`c${d.cardio.length - 1}_dist`)?.scrollIntoView({ block: 'center' }), 50); break; }
@@ -4148,7 +4215,7 @@ document.addEventListener('focusout', e => { if (e.target.dataset?.ac === 'ex') 
 document.addEventListener('pointerdown', e => { if (e.target.closest('.ac-list')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-ac-group]'); if (g && AC.el) { AC.group = AC.group === g.dataset.acGroup ? null : g.dataset.acGroup; acRender(); return; }
-  const o = e.target.closest('[data-ac-pick]'); if (o && AC.el) { const el = AC.el; el.value = o.dataset.acPick; acClose(); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); }
+  const o = e.target.closest('[data-ac-pick]'); if (o && AC.el) { const el = AC.el; el.value = o.dataset.acPick; acClose(); { const u = el.closest('.progrow')?.querySelector('[data-k="unit"]'); if (u && HOLD_RE.test(el.value) && u.value !== 'sec') { u.value = 'sec'; unitDefaults(u); } } el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); }
 });
 document.addEventListener('input', e => { if (e.target.dataset?.ac === 'ex' && e.target === AC.el) { AC.group = null; acRender(); } });
 document.addEventListener('input', e => {
@@ -4192,15 +4259,26 @@ document.addEventListener('input', e => {
     if (el.dataset.f === 'name') { ex.name = el.value; persistDraft(); return; }
     if (el.dataset.f === 'machine') { if (el.value === '__other' || el.value === '__rename') { ex.machineEdit = el.value === '__rename' ? 'rename' : 'add'; render(); setTimeout(() => document.getElementById('mach_' + el.dataset.e)?.focus(), 30); } else applyMachine(ex, el.value); return; }
     if (el.dataset.f === 'machineName') { ex.machineTyped = el.value; return; }
+    if (el.dataset.f === 'bar') { ex.bar = Math.max(0, +el.value || 0); persistDraft(); saveExPref(ex.name, { bar: ex.bar }); return; }
     const r = ex.rows[el.dataset.r];
+    if (el.dataset.f === 'secs') { r.secs = el.value; persistDraft(); return; }
     if (el.dataset.f === 'kg') r.kg = el.value; else if (el.dataset.f === 'reps') r.reps = el.value; else if (el.dataset.f === 'partials') r.partials = el.value;
     else if (r.drop) { if (el.dataset.f === 'dkg') r.drop.kg = el.value; else if (el.dataset.f === 'dreps') r.drop.reps = el.value; else if (el.dataset.f === 'dpartials') r.drop.partials = el.value; }
     persistDraft();
   }
 });
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('steps-more')) S.stepsMore = e.target.open; }, true);
+// Switching a split exercise between reps and seconds swaps the untouched 8–12 rep default for a 30–60 s hold.
+function unitDefaults(u) {
+  const row = u.closest('.progrow'); const mn = row?.querySelector('[data-k="min"]'), mx = row?.querySelector('[data-k="max"]'); if (!mn || !mx) return;
+  if (u.value === 'sec' && mn.value === '8' && mx.value === '12') { mn.value = 30; mx.value = 60; }
+  else if (u.value === 'reps' && mn.value === '30' && mx.value === '60') { mn.value = 8; mx.value = 12; }
+}
 document.addEventListener('change', e => {
   const el = e.target;
+  if (el.dataset?.k === 'unit' && el.closest('.dayedit')) { unitDefaults(el); return; }
+  // A newly named exercise may log differently (a plank logs time): redraw its card once the name is settled.
+  if (el.dataset?.f === 'name' && el.dataset.e != null && S.tab === 'train' && el.closest('#view')) { const ex = getDraft().exercises[el.dataset.e]; if (ex && !ex.track) { const was = ex._t; ex._t = exo(ex).track; if (was !== ex._t) render(); } }
   if (el.id === 'restoreFile' && el.files[0]) {
     restoreBackup(el.files[0]).then(n => { toast(`Restored ${n} records`); document.getElementById('sheetRoot').innerHTML = ''; render(); })
       .catch(err => { console.error(err); toast('That file isn\'t a Refyne backup.'); });
@@ -4211,8 +4289,8 @@ document.addEventListener('change', e => {
     const [dn, name] = el.value.split('|'); const machine = lastMachine(name); const last = lastFor(name, S.date, machine);
     const spec = (program()[dn] || []).find(x => x.name === name) || Object.values(program()).flat().find(x => x.name === name) || { sets: Math.min(6, last?.sets.length || 3), min: 8, max: 12 };
     const rows = [];
-    for (let i = 0; i < spec.sets; i++) { const ls = last?.sets[i] || last?.sets[last.sets.length - 1]; rows.push({ kg: ls ? ls.kg : '', reps: '', partials: '', drop: null, ph: ls ? ls.reps : '' }); }
-    getDraft().exercises.push({ name, machine, sets: spec.sets, min: spec.min, max: spec.max, rows }); persistDraft(); render(); toast(`Added ${name}`); return;
+    for (let i = 0; i < spec.sets; i++) { const ls = last?.sets[i] || last?.sets[last.sets.length - 1]; rows.push({ kg: ls ? ls.kg : '', reps: '', secs: '', partials: '', drop: null, ph: ls ? ls.reps || '' : '', phs: ls?.secs || '' }); }
+    getDraft().exercises.push(toSide({ name, machine, sets: spec.sets, min: spec.min, max: spec.max, unit: spec.unit, rows })); persistDraft(); render(); toast(`Added ${name}`); return;
   }
   if (el.id === 'tv_vol') { const cfg = cfgCopy(); cfg.timerVol = +el.value; saveConfig(cfg); beep(+el.value); return; }
   if (el.dataset.planD) {
