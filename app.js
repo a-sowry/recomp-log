@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 82; // keep in step with VERSION in sw.js
+const APP_VERSION = 83; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -333,7 +333,7 @@ const PRIVACY_HTML = `<p><b>Not medical advice.</b> Refyne is a general fitness 
   <p><b>What's stored.</b> Your email, the food, drinks, water, steps, training, weights, measurements and progress photos you log, and your settings. It's stored with Supabase in Sydney, Australia, and other users can't see it. Progress photos are kept in private storage.</p>
   <p><b>What isn't.</b> No ads and no selling your data. Barcode and packaged-food searches send only the barcode or search words to Open Food Facts.</p>
   <p><b>Your control.</b> You can download a copy of your data or delete your account and everything in it at any time from Settings.</p>
-  <p>Read the full <a href="https://refynefit.net/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://refynefit.net/terms.html" target="_blank" rel="noopener">Terms of Use</a>.</p>`;
+  <p>Read the full <a href="https://refynefit.net/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://refynefit.net/terms.html" target="_blank" rel="noopener">Terms of Use</a>. Need help? See <a href="https://refynefit.net/support.html" target="_blank" rel="noopener">Support</a> or email hello@refynefit.net.</p>`;
 
 async function boot() {
   updateOnline();
