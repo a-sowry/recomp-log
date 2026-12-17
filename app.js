@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 83; // keep in step with VERSION in sw.js
+const APP_VERSION = 84; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -3492,9 +3492,9 @@ function openMethods() {
       </ul>
       <div class="slotlabel">Your working</div>${worked}`, true)}
     ${sec('Where food calories come from', `<ul class="ing-list">
-        <li><b>Starter meals:</b> each recipe comes from a named food blogger or social media creator (shown on the meal's page). I recalculated the macros from every ingredient's weight using standard nutrition values, not the creator's own figures, which are often overstated.</li>
+        <li><b>Starter meals and recipes:</b> Refyne's own recipes. Macros are worked out from every ingredient's weight using the standard nutrition values below.</li>
         <li><b>Common foods (Search):</b> typical values per 100 g from ${link('https://fdc.nal.usda.gov/', 'USDA FoodData Central')} and Food Standards Australia New Zealand's ${link('https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut', 'AUSNUT')}. Meat, rice and pasta use cooked weights unless the name says otherwise.</li>
-        <li><b>Packaged foods and barcodes:</b> ${link('https://world.openfoodfacts.org/', 'Open Food Facts')}, a free database built from nutrition panels people photograph and enter. It's usually right, but worth checking against the packet.</li>
+        <li><b>Packaged foods and barcodes:</b> ${link('https://world.openfoodfacts.org/', 'Open Food Facts')}, a free database built from nutrition panels people photograph and enter, used under the ${link('https://opendatacommons.org/licenses/odbl/1-0/', 'Open Database License')}. It's usually right, but worth checking against the packet. Products other Refyne users add from a label are marked as added by a user.</li>
         ${TAKEAWAY.length ? `<li><b>Takeaway:</b> each chain's own published Australian nutrition information: ${TAKEAWAY_SOURCES.map(([c, d]) => `${esc(c)} (${esc(d)})`).join('; ')}. Every item was checked so its calories match its protein, carbs and fat within 15%. A few Hungry Jack's items list an energy figure that doesn't match their own macros, so their calories are worked out from the macros.</li>` : ''}
         <li><b>Drinks:</b> milk per 100 ml: ${milk}. Cups: small 220 ml, regular 330 ml, large 450 ml. Share of the cup that's milk: ${cafe}. Sugar or syrup 16 kcal per teaspoon or pump. A 30 ml spirit is 69 kcal. Other drinks use typical per-100 ml values for their category.</li>
         <li><b>Your own meals:</b> exactly the numbers you entered.</li>
