@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 89; // keep in step with VERSION in sw.js
+const APP_VERSION = 90; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -124,6 +124,9 @@ function applyTheme(id) {
   });
 }
 applyTheme(lsGet('rl:theme') || 'auto');
+// Bottom sheets slide up when they open (not every time their content redraws).
+(() => { const root = document.getElementById('sheetRoot'); if (!root || !window.MutationObserver) return; let had = false;
+  new MutationObserver(() => { const sh = root.querySelector('.sheet'); if (sh && !had) { sh.classList.add('enter'); setTimeout(() => sh.classList.remove('enter'), 340); } had = !!sh; }).observe(root, { childList: true }); })();
 
 function targets() { return Object.assign({}, DEFAULT_TARGETS, S.config?.targets || {}); }
 // Each account's training split. Accounts from before custom splits (no config.split) keep the original Push/Pull/Legs/Upper/Lower.
@@ -489,6 +492,7 @@ function render() {
   const html = { today: viewToday, train: viewTrain, progress: viewProgressAll, garden: viewGarden }[S.tab]();
   const ovlScroll = view.querySelector('.sheet.ovl .panel')?.scrollTop || 0;
   view.innerHTML = banner + html;
+  if (S.tabIn) { S.tabIn = false; view.classList.remove('tab-in'); void view.offsetWidth; view.classList.add('tab-in'); }
   const ovl = view.querySelector('.sheet.ovl .panel');
   document.body.classList.toggle('ovl-open', !!ovl);
   if (ovl) {
@@ -1224,7 +1228,7 @@ function viewTrain() {
   const showTip = tipDays.includes(S.date); // the CrossFit tip shows on the first 3 days you open Train, then gets out of the way
   const customTip = S.trainDay === 'Custom' ? `<div class="small muted day-hint">Custom: build any session. Add exercises, cardio like a run or swim, or a WOD for CrossFit and classes.</div>` : !showTip ? '' : `<div class="small muted day-hint">Doing CrossFit, a class or something different today? Tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button>.</div>`;
   const segH = seg + (DAY_HINTS[S.trainDay] ? `<div class="small muted day-hint">${S.trainDay}: ${DAY_HINTS[S.trainDay].toLowerCase()}</div>` : '') + customTip;
-  if (!S.loaded.sessions && navigator.onLine && !S.offlineAuth) return `<section class="sec">${segH}</section><div class="card empty">Loading your lift history…</div>`;
+  if (!S.loaded.sessions && navigator.onLine && !S.offlineAuth) return `<section class="sec">${segH}</section><div class="card skel" aria-busy="true" aria-label="Loading your lift history"><i></i><i></i><i class="short"></i></div>`;
   const d = getDraft();
   const saved = !!S.sessions[draftKey()];
   let cards = ''; const halfReps = halfRepsOn();
@@ -1675,30 +1679,32 @@ function niceTicks(min, max, n) {
   return { lo, hi, ticks };
 }
 function lineChart(points, opts) {
-  // points: [{x: Date ms, y, y2?}]
+  // points: [{x: Date ms, y, y2?}]. Drawn at roughly phone size so labels stay readable; tap a point to see its value.
   if (points.length < 2) return `<div class="empty">Log this ${opts.noun || 'lift'} a couple more times to see a trend line.</div>`;
-  const W = 640, H = 240, L = 44, R = 64, Tp = 14, B = 28;
+  const W = 360, H = 190, L = 38, R = 14, Tp = 16, B = 24;
   const xs = points.map(p => p.x); const ys = points.flatMap(p => [p.y, p.y2].filter(v => v != null));
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const { lo, hi, ticks } = niceTicks(Math.min(...ys), Math.max(...ys), 4);
+  const { lo, hi, ticks } = niceTicks(Math.min(...ys), Math.max(...ys), 3);
   const X = x => L + (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)) * (W - L - R);
   const Y = y => Tp + (opts.invert ? (y - lo) / (hi - lo || 1) : 1 - (y - lo) / (hi - lo || 1)) * (H - Tp - B); const F = opts.fmt || kgFmt;
-  let g = '<g class="grid">' + ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}"/>`).join('') + '</g>';
-  g += '<g class="axis">' + ticks.map(t => `<text x="${L - 8}" y="${Y(t) + 4}" text-anchor="end">${F(t)}</text>`).join('');
+  const val = y => (opts.fmt ? F(y) : kgFmt(r1(y))) + (opts.unit || '');
+  let g = '<g class="grid">' + ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/>`).join('') + '</g>';
+  g += '<g class="axis">' + ticks.map(t => `<text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end">${F(t)}</text>`).join('');
   const months = []; const d0 = new Date(x0); const dm = new Date(d0.getFullYear(), d0.getMonth() + 1, 1);
   for (let d = dm; d.getTime() <= x1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(d);
-  g += months.map(m => `<text x="${X(m.getTime())}" y="${H - 8}" text-anchor="middle">${m.toLocaleDateString('en-AU', { month: 'short' })}</text>`).join('') + '</g>';
+  const step = Math.ceil(months.length / 4) || 1; const dl = t => fmtDay(toISO(new Date(t)), { day: 'numeric', month: 'short' });
+  g += `<text x="${L}" y="${H - 6}" text-anchor="start">${dl(x0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${dl(x1)}</text>`;
+  g += months.filter((m, i) => i % step === 0 && X(m.getTime()) - L > 50 && W - R - X(m.getTime()) > 50).map(m => `<text x="${X(m.getTime()).toFixed(1)}" y="${H - 6}" text-anchor="middle">${m.toLocaleDateString('en-AU', { month: 'short' })}</text>`).join('') + '</g>';
   const path1 = points.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
-  const base = opts.invert ? Y(hi) : Y(lo); const area = path1 + ` L${X(points[points.length - 1].x).toFixed(1)} ${base} L${X(points[0].x).toFixed(1)} ${base} Z`;
+  const base = opts.invert ? Y(hi) : Y(lo); const area = path1 + ` L${X(points[points.length - 1].x).toFixed(1)} ${base.toFixed(1)} L${X(points[0].x).toFixed(1)} ${base.toFixed(1)} Z`;
   g += `<path class="a1" d="${area}"/><path class="l1" d="${path1}"/>`;
-  if (opts.second) {
-    const p2 = points.filter(p => p.y2 != null);
-    g += p2.map(p => `<circle class="p2" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y2).toFixed(1)}" r="3"/>`).join('');
-  }
-  g += points.map(p => `<circle class="p1" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.2"/>`).join('');
+  if (opts.second) g += points.filter(p => p.y2 != null).map(p => `<circle class="p2" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y2).toFixed(1)}" r="2.5"/>`).join('');
   const last = points[points.length - 1];
-  g += `<g class="end"><text x="${X(last.x) + 8}" y="${Y(last.y) + 5}">${opts.fmt ? F(last.y) : kgFmt(r1(last.y))}${opts.unit || ''}</text></g>`;
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label)}">${g}</svg></div>`;
+  g += `<circle class="p-last" cx="${X(last.x).toFixed(1)}" cy="${Y(last.y).toFixed(1)}" r="4.5"/>`;
+  // generous invisible tap targets, one per point
+  const tip = p => `${fmtDay(toISO(new Date(p.x)), { day: 'numeric', month: 'short' })} · ${val(p.y)}${opts.second && p.y2 != null ? ` · heaviest ${kgFmt(p.y2)} kg` : ''}`;
+  g += points.map(p => `<circle class="hit" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="14" data-tip="${esc(tip(p))}" data-px="${(X(p.x) / W * 100).toFixed(2)}" data-py="${(Y(p.y) / H * 100).toFixed(2)}"/>`).join('');
+  return `<div class="chart"><div class="chart-box"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label)}. Latest ${esc(val(last.y))}.">${g}</svg><div class="chart-tip" hidden></div></div></div>`;
 }
 function viewProgressAll() {
   const v = ['body', 'photos', 'cardio'].includes(S.progView) ? S.progView : 'lifts';
@@ -1707,7 +1713,7 @@ function viewProgressAll() {
 }
 function viewProgress() {
   const sess = sessionsSorted();
-  if (!sess.length) return weeklyCard() + (S.loaded.sessions || !navigator.onLine ? `<div class="card empty"><b>No lifts logged yet.</b>Save a session under Train and your progress shows up here.<div style="margin-top:8px">Have a backup file? Restore it from Settings (gear icon) → Restore from backup.</div></div>` : `<div class="card empty">Loading your lift history…</div>`);
+  if (!sess.length) return weeklyCard() + (S.loaded.sessions || !navigator.onLine ? `<div class="card empty"><b>No lifts logged yet.</b>Save a session under Train and your progress shows up here.<div style="margin-top:8px">Have a backup file? Restore it from Settings (gear icon) → Restore from backup.</div></div>` : `<div class="card skel" aria-busy="true" aria-label="Loading your lift history"><i></i><i></i><i class="short"></i></div>`);
   const lastUse = {}; for (const s of sess) for (const e of s.exercises || []) if (!lastUse[vkey(e)]) lastUse[vkey(e)] = s.date;
   const names = Object.keys(lastUse).sort((a, b) => lastUse[a] < lastUse[b] ? 1 : lastUse[a] > lastUse[b] ? -1 : a.localeCompare(b));
   if (!names.length) return weeklyCard() + `<div class="card empty"><b>No lifts logged yet.</b>Your cardio and WODs are saved. Lift progress shows here once you log sets with weights. ${sess.some(s => s.cardio?.length) ? '<div style="margin-top:10px"><button class="btn ghost" data-act="progView" data-v="cardio">See your cardio progress</button></div>' : ''}</div>`;
@@ -3835,7 +3841,7 @@ function readSplitFromSheet() { // -> { split, program } from the Settings edito
 /* ---------- events ---------- */
 document.querySelector('nav.tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
-  S.tab = b.dataset.tab; S.confirmPhoto = null; S.confirmSession = false; render(); window.scrollTo(0, 0);
+  S.tabIn = S.tab !== b.dataset.tab; S.tab = b.dataset.tab; S.confirmPhoto = null; S.confirmSession = false; render(); window.scrollTo(0, 0);
 });
 document.getElementById('prevDay').onclick = () => { S.date = addDays(S.date, -1); S.trainDay = null; S.confirmSession = false; render(); };
 document.getElementById('nextDay').onclick = () => { S.date = addDays(S.date, 1); S.trainDay = null; S.confirmSession = false; render(); };
@@ -3856,6 +3862,12 @@ document.addEventListener('change', e => {
   else if (k === 'halfReps') cfg.halfReps = on;
   else if (k === 'timer') cfg.timerHidden = !on;
   saveConfig(cfg);
+});
+document.addEventListener('click', e => {
+  const hit = e.target.closest?.('.chart .hit');
+  document.querySelectorAll('.chart-tip').forEach(t => { if (!hit || !t.parentElement.contains(hit)) t.hidden = true; });
+  document.querySelectorAll('.chart .hit.on').forEach(c => { if (c !== hit) c.classList.remove('on'); });
+  if (hit) { const t = hit.closest('.chart-box').querySelector('.chart-tip'); t.textContent = hit.dataset.tip; t.style.left = hit.dataset.px + '%'; t.style.top = hit.dataset.py + '%'; const px = +hit.dataset.px; t.style.transform = `translate(${px < 18 ? '-12%' : px > 82 ? '-88%' : '-50%'}, calc(-100% - 12px))`; t.hidden = false; hit.classList.add('on'); }
 });
 document.addEventListener('click', e => {
   // Tapping anywhere outside an exercise's ⋯ menu closes it.
