@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 92; // keep in step with VERSION in sw.js
+const APP_VERSION = 93; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -931,7 +931,7 @@ function viewToday() {
           <span class="rowbtns"><button class="xbtn" data-act="hideRecipe" data-id="${r.id}" aria-label="Remove ${esc(r.name)} from your meal plan" title="Remove">×</button><button class="btn sm" data-act="addRecipe" data-id="${r.id}">Add</button></span></div>`;
       }
     }
-    if (!any) add = `<div class="empty"><b>Your meal plan is empty.</b>Pick a few starter meals sized to your targets, or tap "Add a meal" to create your own.<div style="margin-top:10px"><button type="button" class="btn sm" data-act="openStarters">Browse starter meals</button></div></div>`;
+    if (!any) add = `<div class="empty"><b>Your meal plan is empty.</b>Pick a few starter meals sized to your targets, or tap Create to make your own.<div style="margin-top:10px"><button type="button" class="btn sm" data-act="openStarters">Browse starter meals</button></div></div>`;
     else add = `<div class="sp-entry"><button type="button" class="linkbtn" data-act="openStarters">+ Browse starter meals</button></div>` + add;
   } else {
     const built = buildState().items.length;
@@ -948,7 +948,7 @@ function viewToday() {
       </div>
       <label class="f">${built ? 'Other ingredients (optional, one per line)' : 'Ingredients (optional, one per line, for nutrients and your grocery list)'}<textarea id="cf_ing" rows="3" placeholder="200 g chicken breast&#10;1 avocado&#10;100 g rice">${esc(cfVal('cf_ing'))}</textarea></label>
       <div class="formrow">
-        <label class="f">Meal<select id="cf_slot">${SLOTS.map(s => `<option ${s === cfVal('cf_slot', guessSlot()) ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        ${slotSeg('cf_slot', cfVal('cf_slot', guessSlot()))}
         ${S.build?.editId || S.build?.fromRecipe ? '' : `<label class="f" style="flex-direction:row;display:flex;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="cf_save" ${cfVal('cf_save', true) ? 'checked' : ''}> Save to my meal plan</label>`}
         ${S.build?.editId || S.build?.fromRecipe ? `<label class="f" style="flex-direction:row;display:flex;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" id="cf_logtoo"> Also add to today's log</label><button class="btn" type="submit">Save changes</button>` : '<button class="btn" type="submit">Add to log</button>'}
       </div></form>`;
@@ -959,14 +959,14 @@ function viewToday() {
   const addSheet = !S.addOpen ? '' : `<div class="sheet ovl" data-ovl="add"><div class="panel"><div class="wrap">
     <div class="ovl-head"><h3>Log food</h3><button type="button" class="btn ghost sm" data-act="closeAdd">Done</button></div>
     <div class="ovl-sub"><span class="small muted">${T.kcal ? `${r0(t.kcal).toLocaleString()} / ${T.kcal.toLocaleString()} kcal · P ${r0(t.p)} / ${T.p} g` : `${r0(t.kcal).toLocaleString()} kcal · P ${r0(t.p)} g`}</span><span><button class="linkbtn groc-btn" data-act="openPlanner">Plan &amp; shop</button></span></div>
-    ${quickCard()}
-    <div class="seg" role="group" aria-label="Food source">
+    <div class="seg days src-seg" role="group" aria-label="Food source">
       <button data-act="foodAdd" data-v="plan" aria-pressed="${!['custom', 'scan', 'search', 'drinks'].includes(S.foodAdd)}">Meal plan</button>
       <button data-act="foodAdd" data-v="search" aria-pressed="${S.foodAdd === 'search'}">Search</button>
       <button data-act="foodAdd" data-v="drinks" aria-pressed="${S.foodAdd === 'drinks'}">Drinks</button>
       <button data-act="foodAdd" data-v="scan" aria-pressed="${S.foodAdd === 'scan'}">Scan</button>
-      <button data-act="foodAdd" data-v="custom" aria-pressed="${S.foodAdd === 'custom'}">Add a meal</button>
+      <button data-act="foodAdd" data-v="custom" aria-pressed="${S.foodAdd === 'custom'}">Create</button>
     </div>
+    ${!['custom', 'scan', 'search', 'drinks'].includes(S.foodAdd) ? quickCard() : ''}
     <div class="card rows">${add}</div>
   </div></div></div>`;
   const panelSheet = S.panel === 'water' ? `<div class="sheet ovl" data-ovl="panel"><div class="panel"><div class="wrap">
@@ -2314,7 +2314,7 @@ function dishPanel(d, build) {
     <div><div class="t">${esc(d.name)}</div><div class="small muted">${esc(d.group)} · estimate · regular is ${esc(d.serve)}</div></div>
     <div class="f"><span class="small muted">Size</span><div class="seg">${DISH_SIZES.map(([id, l]) => `<button type="button" data-act="dishSize" data-v="${id}" aria-pressed="${sz[0] === id}">${l}</button>`).join('')}</div></div>
     <div class="formrow"><div class="f"><span class="small muted">How many</span><div class="stepper"><button type="button" data-act="taQty" data-d="-0.5" aria-label="Less">−</button><span>${q}×</span><button type="button" data-act="taQty" data-d="0.5" aria-label="More">+</button></div></div>
-      ${build ? '' : `<label class="f">Meal<select id="sc_slot">${SLOTS.map(s => `<option ${s === guessSlot() ? 'selected' : ''}>${s}</option>`).join('')}</select></label>`}</div>
+      ${build ? '' : slotSeg('sc_slot', guessSlot())}</div>
     <div class="chips"><span class="chip k">${x(d.kcal)} kcal</span><span class="chip p">P ${x(d.p)}</span><span class="chip c">C ${x(d.c)}</span><span class="chip f">F ${x(d.f)}</span></div>
     <div><button type="button" class="btn" data-act="${build ? 'buildAddDish' : 'dishAdd'}">${build ? 'Add to meal' : 'Add to log'}</button></div>
     <div class="small muted">A typical version of this dish, so yours could be a bit more or less depending on the shop, the portion and the sauces. Pick Large if it was a big serve or extra saucy.</div></div>`;
@@ -2324,7 +2324,7 @@ function takeawayPanel(t, build) {
   return `<div class="scan-result">
     <div><div class="t">${esc(t.name)}</div><div class="small muted">${esc(t.brand)} · per serve</div></div>
     <div class="formrow"><div class="f"><span class="small muted">How many</span><div class="stepper"><button type="button" data-act="taQty" data-d="-0.5" aria-label="Less">−</button><span>${q}×</span><button type="button" data-act="taQty" data-d="0.5" aria-label="More">+</button></div></div>
-      ${build ? '' : `<label class="f">Meal<select id="sc_slot">${SLOTS.map(s => `<option ${s === guessSlot() ? 'selected' : ''}>${s}</option>`).join('')}</select></label>`}</div>
+      ${build ? '' : slotSeg('sc_slot', guessSlot())}</div>
     <div class="chips"><span class="chip k">${x(t.kcal)} kcal</span><span class="chip p">P ${x(t.p)}</span><span class="chip c">C ${x(t.c)}</span><span class="chip f">F ${x(t.f)}</span></div>
     <div><button type="button" class="btn" data-act="${build ? 'buildAddTa' : 'taAdd'}">${build ? 'Add to meal' : 'Add to log'}</button></div>
     <div class="small muted">From ${esc(t.brand)}'s published Australian nutrition info. Sauces and extras aren't included unless listed.${t.calc ? ` ${esc(t.brand)}'s listed energy for this item doesn't match its own protein, carbs and fat, so the calories here are worked out from those.` : ''}</div></div>`;
@@ -2379,7 +2379,7 @@ function productPanel(s, src, build) {
       <div class="small muted">Per 100 g: ${r0(p.kcal)} kcal · P ${r1(p.p)} · C ${r1(p.c)} · F ${r1(p.f)}</div>
       <div class="formrow">
         ${custom ? `<label class="f">Grams (or ml)<input type="number" id="sc_g" inputmode="decimal" step="any" min="1" value="${g}"></label>` : ''}
-        ${build ? '' : `<label class="f">Meal<select id="sc_slot">${SLOTS.map(x => `<option ${x === guessSlot() ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`}
+        ${build ? '' : slotSeg('sc_slot', guessSlot())}
       </div>
       <div class="seg">${p.serving ? `<button type="button" data-act="scanGrams" data-v="${p.serving}" aria-pressed="${!custom}">${esc(p.unitLabel || '1 serve')} (${r0(p.serving)} g)</button>` : ''}<button type="button" data-act="scanCustom" aria-pressed="${custom}">Custom amount</button></div>
       ${!custom ? `<div class="qty-row"><span class="small muted">How many</span><div class="stepper qty"><button type="button" data-act="scanCount" data-d="-0.5" aria-label="Fewer"${count <= 0.5 ? ' disabled' : ''}>−</button><span>${count}</span><button type="button" data-act="scanCount" data-d="0.5" aria-label="More">+</button></div><span class="small muted">= ${r0(g)} g</span></div>` : ''}
@@ -2665,7 +2665,7 @@ function openPlanner() {
     <div class="seg" role="group" aria-label="Week"><button type="button" data-act="planWeek" data-v="0" aria-pressed="${off === 0}">This week</button><button type="button" data-act="planWeek" data-v="1" aria-pressed="${off === 1}">Next week</button></div>
     <div class="small"><b>${label}</b></div>
     ${avg}
-    <div class="card rows">${rows || '<div class="empty"><b>Your meal plan is empty.</b>Add meals in Log food → Add a meal first.</div>'}</div>
+    <div class="card rows">${rows || '<div class="empty"><b>Your meal plan is empty.</b>Add meals in Log food → Create first.</div>'}</div>
     ${n ? `<div class="card" style="display:grid;gap:8px"><div class="small">${spread ? `<b>On your days.</b> Each day's meals show at the top of Log food for one-tap logging.` : `Want each day's meals ready to tap in Log food? Spread them across the week.`}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ${spread ? 'ghost ' : ''}sm" data-act="planSpread">${spread ? 'Re-spread' : 'Spread across the week'}</button>${spread ? '<button type="button" class="btn ghost sm" data-act="planUnspread">Clear the days</button>' : ''}${off === 1 || Object.keys(S.config?.plan?.[planWs(off - 1)] || {}).length ? '' : ''}<button type="button" class="btn ghost sm" data-act="planCopy">Copy last week</button></div></div>` : `<div><button type="button" class="btn ghost sm" data-act="planCopy">Copy last week</button></div>`}
     ${groceryHTML(ws)}
@@ -2805,7 +2805,7 @@ function quickCard() {
   let h = '';
   if (planned.length) h += `<div class="slotlabel">Planned for ${S.date === todayISO() ? 'today' : fmtDay(S.date)}</div>` + planned.map(x => quickRow(x.it, x.done ? `<span class="done-tick" aria-label="Logged">✓ Logged</span>` : `<button class="btn sm" data-act="quickAdd" data-k="${x.key}" data-s="${x.slot}">Add</button>`)).join('');
   if (fav.length) h += `<div class="slotlabel">Favourites</div>` + fav.map(q => quickRow(q, `<button class="starbtn" data-act="favToggle" data-k="Q:${q.id}" aria-label="Remove ${esc(q.name)} from favourites" aria-pressed="true">${starSVG(true)}</button><button class="btn sm" data-act="quickAdd" data-k="Q:${q.id}">Add</button>`)).join('');
-  if (reg.length) h += `<div class="slotlabel">Your regulars</div>` + reg.map((r, i) => quickRow(r, `<button class="starbtn" data-act="favToggle" data-k="G:${i}" aria-label="Add ${esc(r.name)} to favourites" aria-pressed="false">${starSVG(false)}</button><button class="btn sm" data-act="quickAdd" data-k="G:${i}">Add</button>`, ` · logged ${r.times}× lately`)).join('');
+  if (reg.length) h += `<div class="slotlabel">Your regulars</div>` + reg.map((r, i) => quickRow(r, `<button class="starbtn" data-act="favToggle" data-k="G:${i}" aria-label="Add ${esc(r.name)} to favourites" aria-pressed="false">${starSVG(false)}</button><button class="btn sm" data-act="quickAdd" data-k="G:${i}">Add</button>`, ` · ${r.times}×`)).join('');
   return `<section class="sec"><h2>Quick add <button class="linkbtn h2btn push" data-act="quickHide" data-v="1" aria-expanded="true">Hide</button></h2><div class="card rows">${h}</div></section>`;
 }
 function quickItem(key) { return key.startsWith('G:') ? regulars()[+key.slice(2)] : itemFromKey(key); }
@@ -3040,6 +3040,10 @@ function weekSummary(ws) {
   return { ws, we, loggedDays: logged.length, avgKcal: avg(kcals), avgP: avg(prots), proteinHit: T.p ? prots.filter(p => p >= T.p - 10).length : 0, workouts: sess.length, workoutDays: sess.map(s => s.day === 'Custom' ? (s.name || 'Custom') : s.day).filter(Boolean), cardioMin: cardio.reduce((n, c) => n + (c.minutes || 0), 0), cardioN: cardio.length, wNow, wPrev, waistNow, waistPrev, pbs, suppTaken, suppPossible: supps.length * 7, gpts };
 }
 // A tappable row that opens a list sheet, in place of the phone's own dropdown
+// Meal slot as a segmented control (a hidden input keeps the value, so the forms read it as before)
+function slotSeg(id, cur) {
+  return `<div class="f slot-f"><span>Meal</span><input type="hidden" id="${id}" value="${esc(cur)}"><div class="seg days slot-seg" role="group" aria-label="Meal">${SLOTS.map(x => `<button type="button" data-act="slotPick" data-for="${id}" data-v="${x}" aria-pressed="${x === cur}">${x}</button>`).join('')}</div></div>`;
+}
 function pickRow(kind, label, aria) {
   return `<button type="button" class="pick-row" data-act="pickOpen" data-k="${kind}" aria-label="${aria}: ${esc(label || '')}. Change"><span>${esc(label || 'Choose')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></button>`;
 }
@@ -3961,6 +3965,7 @@ document.addEventListener('click', async e => {
     }
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
     case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
+    case 'slotPick': { const inp = document.getElementById(b.dataset.for); if (inp) inp.value = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (b.dataset.for === 'cf_slot') { S.cf = S.cf || {}; S.cf.cf_slot = b.dataset.v; } break; }
     case 'pickOpen': pickSheet(b.dataset.k); break;
     case 'pickSet': document.getElementById('sheetRoot').innerHTML = ''; if (b.dataset.k === 'ex') S.progressEx = b.dataset.v; else S.cardioKey = b.dataset.v; render(); break;
     case 'rowOpen': S.openRow = S.openRow === b.dataset.id ? null : b.dataset.id; render(); break;
