@@ -1150,3 +1150,34 @@ details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .de
 .sheet.ovl[data-ovl="add"] .panel { min-height: 92vh; }
 .seg.days.src-seg button { flex: 1 1 auto; padding: 6px 6px; }
 .seg.days.slot-seg button { flex: 1 1 0; min-width: 0; padding: 6px 2px; font-size: 13px; }
+
+/* Audit pass (v94) */
+/* Nutrient bars: same soft fill as the macro bars; green when a target is met, red only when over a limit */
+.nrow { --c: color-mix(in srgb, var(--ink) 38%, var(--surface)); }
+.nrow.hit { --c: color-mix(in srgb, var(--green) 75%, var(--surface)); }
+.nrow.over { --c: color-mix(in srgb, var(--red) 75%, var(--surface)); }
+.nrow .bar { height: 6px; border-radius: 999px; }
+.nrow .bar i { border-radius: 999px; }
+/* Tappable chips (steps, supplements) look like buttons again */
+.chips .chip.chipbtn, .chip.chipbtn.k { background: var(--sunk); color: var(--ink); border-radius: 999px; padding: 0 12px; min-height: 34px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; }
+.chips .chip.chipbtn:hover { background: color-mix(in srgb, var(--ink) 10%, var(--sunk)); }
+/* Day and style pickers fit their row instead of cutting the last label */
+.seg.days button { flex: 1 1 auto; padding: 6px 8px; white-space: nowrap; }
+.seg.days.sp-tabs { margin-bottom: 2px; }
+/* Photo picker */
+.file-pick { display: flex; align-items: center; gap: 10px; position: relative; min-height: 44px; }
+.file-pick input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.file-pick .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.file-pick:focus-within .btn { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Weigh-in log: quiet remove */
+td .xbtn { margin-left: auto; border-color: transparent; background: none; width: 32px; height: 32px; }
+/* Settings toggles as switches */
+#settingsForm input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, var(--surface)); position: relative; flex: none; cursor: pointer; transition: background-color .15s; margin: 0; border: 0; }
+#settingsForm input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .15s; }
+#settingsForm input[type=checkbox]:checked { background: var(--green); }
+#settingsForm input[type=checkbox]:checked::after { transform: translateX(18px); }
+#settingsForm input[type=checkbox]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.seg.days.sp-tabs button { font-size: 13.5px; padding: 6px 4px; }
+.sp-name b { font-weight: 600; }
+.steps-bar i { background: color-mix(in srgb, var(--blue) 68%, var(--surface)); }
+.seg.days.many button { font-size: 13.5px; padding: 6px 5px; }

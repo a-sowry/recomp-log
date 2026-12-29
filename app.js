@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 93; // keep in step with VERSION in sw.js
+const APP_VERSION = 94; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -988,7 +988,7 @@ function viewToday() {
     <div class="card tapcard hero" style="display:grid;gap:14px" data-act="openNutrients" role="button" tabindex="0" aria-label="Show all nutrients for this day">
       ${growChip()}
       ${T.kcal ? `<div class="kcal-big"><span class="n">${r0(t.kcal).toLocaleString()}</span><span class="of">/ ${T.kcal.toLocaleString()} kcal</span>
-        <span class="left ${left < -150 ? 'down-txt' : ''}">${left >= 0 ? `${r0(left)} kcal left` : `${r0(-left)} kcal over`}${pLeft > 0 ? ` · ${r0(pLeft)} g protein to go` : ' · protein hit'}</span></div>`
+        <span class="left ${left < -150 ? 'down-txt' : ''}">${left >= 0 ? `${r0(left).toLocaleString()} kcal left` : `${r0(-left).toLocaleString()} kcal over`}${pLeft > 0 ? ` · ${r0(pLeft)} g protein to go` : ' · protein hit'}</span></div>`
       : `<div class="kcal-big"><span class="n">${r0(t.kcal).toLocaleString()}</span><span class="of">kcal eaten</span></div>
       <div class="no-targets"><b>No daily targets yet.</b> Work them out from your age, height, weight and goal, or type in your own, in Settings.
         <div class="no-targets-btns"><button type="button" class="btn sm" data-act="redoSetup">Work out my targets</button><button type="button" class="btn ghost sm" data-act="openSettingsTargets">Enter my own</button></div></div>`}
@@ -1079,7 +1079,7 @@ function feelCard(f) {
     <div><b>How did it feel?</b> <span class="small muted">Optional. Helps explain your good and bad days.</span></div>
     <div class="feel-row"><span class="feel-l">Overall</span><div class="seg seg-wrap" role="group" aria-label="Overall feeling">${FEEL_MOOD.map((m, i) => `<button type="button" data-act="feelMood" data-v="${i + 1}" aria-pressed="${f.mood === i + 1}">${m}</button>`).join('')}</div></div>
     <div class="feel-row"><span class="feel-l">Energy</span><div class="seg" role="group" aria-label="Energy">${FEEL_ENERGY.map(([v, l]) => `<button type="button" data-act="feelEnergy" data-v="${v}" aria-pressed="${f.energy === v}">${l}</button>`).join('')}</div></div>
-    ${!(f.tagsOpen || f.tags?.length) ? `<button type="button" class="feel-more" data-act="feelTags">+ Anything that affected it? (tired, hungry, sore…)</button>` : `<div class="feel-row"><span class="feel-l">Anything that affected it?</span><div class="feel-tags" role="group" aria-label="Things that affected the workout">${FEEL_TAGS.map(t => `<button type="button" class="feel-tag" data-act="feelTag" data-v="${esc(t)}" aria-pressed="${!!f.tags?.includes(t)}">${t}</button>`).join('')}</div></div>`}
+    ${!(f.tagsOpen || f.tags?.length) ? `<button type="button" class="feel-more" data-act="feelTags">+ What affected it? Tired, hungry, sore…</button>` : `<div class="feel-row"><span class="feel-l">Anything that affected it?</span><div class="feel-tags" role="group" aria-label="Things that affected the workout">${FEEL_TAGS.map(t => `<button type="button" class="feel-tag" data-act="feelTag" data-v="${esc(t)}" aria-pressed="${!!f.tags?.includes(t)}">${t}</button>`).join('')}</div></div>`}
   </div>`;
 }
 // Half reps (partials) column: on if you've turned it on, or if you've ever logged them.
@@ -1217,12 +1217,12 @@ function viewTrain() {
     S.trainDay = picked || (S.sessions[S.date + '_' + def] ? def : loggedDay) || def;
   }
   if (S.trainDay !== 'Custom' && S.trainDay !== 'Rest' && !splitDays().includes(S.trainDay)) S.trainDay = 'Rest';
-  const seg = `<div class="seg days" role="group" aria-label="Session">${[...splitDays(), 'Custom', 'Rest'].map(d => `<button data-act="trainDay" data-v="${d}" aria-pressed="${S.trainDay === d}">${d}</button>`).join('')}</div>`;
+  const seg = `<div class="seg days${splitDays().length + 2 > 6 ? ' many' : ''}" role="group" aria-label="Session">${[...splitDays(), 'Custom', 'Rest'].map(d => `<button data-act="trainDay" data-v="${d}" aria-pressed="${S.trainDay === d}">${d}</button>`).join('')}</div>`;
   if (S.trainDay === 'Rest') {
     const day = S.days[S.date];
-    return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${seg}<div class="small muted day-hint">Training today after all? Pick a day above, or tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button> for CrossFit, a class or anything else.</div></section>
-    ${splitDays().length ? '' : `<div class="card" style="display:grid;gap:8px"><b>No training split set up yet.</b><div class="small muted">Build your own split in Settings: name your days, pick which weekdays they're on, and add exercises. Or tap Custom to log any session.</div><div><button class="btn sm" data-act="openSplit">Set up my split</button></div></div>`}
-    <div class="card empty"><b>Rest day.</b>Going for a run, swim or ride? Log it to track your pace and PBs. ${day?.cardio?.length ? `Logged today: ${day.cardio.map(c => esc(c.type)).join(', ')}.` : ''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cardioRest">Log cardio</button><button class="btn ghost" data-act="tab" data-v="today">Go to steps &amp; cardio</button></div></div>`;
+    return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${seg}${splitDays().length ? `<div class="small muted day-hint">Training today after all? Pick a day above, or tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button> for CrossFit, a class or anything else.</div>` : ''}</section>
+    ${splitDays().length ? '' : `<div class="card" style="display:grid;gap:10px"><b>No training split yet.</b><div class="small muted">Name your days, pick the weekdays and add exercises, and Train opens on the right workout each day. Or log any one-off session with Custom.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="openSplit">Set up my split</button><button class="btn sm ghost" data-act="trainDay" data-v="Custom">Log a custom session</button></div></div>`}
+    ${!splitDays().length ? '' : `<div class="card empty"><b>Rest day.</b>Going for a run, swim or ride? Log it to track your pace and PBs. ${day?.cardio?.length ? `Logged today: ${day.cardio.map(c => esc(c.type)).join(', ')}.` : ''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cardioRest">Log cardio</button><button class="btn ghost" data-act="tab" data-v="today">Go to steps &amp; cardio</button></div></div>`}`;
   }
   const tipDays = lsGet('rl:cfTip') || []; if (!tipDays.includes(S.date) && tipDays.length < 3) { tipDays.push(S.date); lsSet('rl:cfTip', tipDays); }
   const showTip = tipDays.includes(S.date); // the CrossFit tip shows on the first 3 days you open Train, then gets out of the way
@@ -1841,8 +1841,8 @@ function viewBody() {
     <div class="small">${advice}</div>
   </section>
   ${Object.keys(S.weights).length ? `<section class="sec"><h2>Log</h2><div class="card tablewrap"><table><thead><tr><th>Date</th><th class="r">kg</th><th class="r">Waist</th><th></th></tr></thead><tbody>
-    ${Object.values(S.weights).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30).map(w => `<tr><td>${fmtDay(w.date)}${['arms', 'chest', 'hips', 'thighs'].some(k => w[k]) ? `<div class="small muted">${['arms', 'chest', 'hips', 'thighs'].filter(k => w[k]).map(k => `${k[0].toUpperCase() + k.slice(1)} ${w[k]}`).join(' · ')}</div>` : ''}</td><td class="r">${w.kg ?? ''}</td><td class="r">${w.waist ?? ''}</td><td class="r"><button class="linkbtn" style="color:var(--muted)" data-act="delWeight" data-v="${w.date}">Remove</button></td></tr>`).join('')}
-  </tbody></table></div></section>` : ''}`;
+    ${Object.values(S.weights).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, S.logAll ? 365 : 10).map(w => `<tr><td>${fmtDay(w.date)}${['arms', 'chest', 'hips', 'thighs'].some(k => w[k]) ? `<div class="small muted">${['arms', 'chest', 'hips', 'thighs'].filter(k => w[k]).map(k => `${k[0].toUpperCase() + k.slice(1)} ${w[k]}`).join(' · ')}</div>` : ''}</td><td class="r">${w.kg ?? ''}</td><td class="r">${w.waist ?? ''}</td><td class="r"><button class="xbtn" data-act="delWeight" data-v="${w.date}" aria-label="Remove weigh-in for ${fmtDay(w.date)}" title="Remove">×</button></td></tr>`).join('')}
+  </tbody></table>${Object.keys(S.weights).length > 10 ? `<button type="button" class="btn ghost sm" style="margin-top:8px" data-act="logAll">${S.logAll ? 'Show less' : `Show all ${Object.keys(S.weights).length}`}</button>` : ''}</div></section>` : ''}`;
 }
 
 /* ---------- PHOTOS ---------- */
@@ -1863,7 +1863,7 @@ function viewPhotos() {
         <label class="f">Pose<select id="ph_pose">${POSES.map(p => `<option>${p}</option>`).join('')}</select></label>
         <label class="f">Date<input type="date" id="ph_date" value="${todayISO()}" max="${todayISO()}"></label>
       </div>
-      <label class="f">Photo<input type="file" id="ph_file" accept="image/*" required></label>
+      <label class="f">Photo<span class="file-pick"><input type="file" id="ph_file" accept="image/*" required><span class="btn ghost sm" aria-hidden="true">Choose photo</span><span class="file-name small muted">No photo chosen</span></span></label>
       <div><button class="btn" type="submit" ${S.uploading ? 'disabled' : ''}>${S.uploading ? 'Uploading…' : 'Add photo'}</button></div>
       <div class="small muted">Same spot, same light, same time of day every 2–3 weeks. Photos are shrunk to 1600 px and stored in a private bucket that only your login can open.</div>
     </form>` : `<div class="card small muted">${navigator.onLine ? 'Sign in to add photos.' : 'You\'re offline. Photos upload once you have signal again; everything else still saves.'}</div>`;
@@ -2485,7 +2485,7 @@ function drinksPanel() {
   }
   const x = drinkCalc();
   h += `<div class="drink-total"><div><div class="t">${esc(x.name)}</div><div class="chips"><span class="chip k">${r0(x.kcal)} kcal</span><span class="chip p">P ${r0(x.p)}</span><span class="chip c">C ${r0(x.c)}</span><span class="chip f">F ${r0(x.f)}</span></div></div><button class="btn" data-act="drinkAdd">Add drink</button></div>
-    <div><button type="button" class="linkbtn" data-act="drinkSaveMine">Save this as one of your drinks</button></div>
+    <div><button type="button" class="btn ghost sm" data-act="drinkSaveMine">Save to your drinks</button></div>
     <div class="small muted">Typical café and supermarket figures. Alcohol calories are included even though they don't show up as protein, carbs or fat.</div>`;
   return `<div class="drinks-panel">${h}</div>`;
 }
@@ -2549,7 +2549,7 @@ function openMeal(key, editing) {
   const contains = m.kind !== 'recipe' && r.contains ? `<div class="small muted">${r.contains.length ? `Contains ${r.contains.map(a => ALLERGEN_LABEL[a].toLowerCase()).join(', ')}.` : 'Made without common allergens.'} Based on the ingredients listed, so check labels if you have an allergy.</div>` : '';
   const addAct = m.kind === 'recipe' ? `data-act="addRecipe" data-id="${r.id}"` : `data-act="addMine" data-id="${r.id}"`;
   document.getElementById('sheetRoot').innerHTML = `<div class="sheet" id="sheet"><div class="panel"><div class="wrap meal-page">
-    <div style="display:flex;align-items:center;gap:10px"><div class="small muted">${esc(r.slot || 'Snack')}</div><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Close</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="small muted">${esc(r.slot || 'Snack')}</div><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Done</button></div>
     <h3>${esc(r.name)}</h3>
     ${chips}
     ${m.kind === 'recipe' && m.info.note ? `<div class="small meal-note">${esc(m.info.note)}</div>` : ''}
@@ -2661,7 +2661,7 @@ function openPlanner() {
   }).join('');
   const spread = S.config?.planSpread?.[ws];
   document.getElementById('sheetRoot').innerHTML = `<div class="sheet"><div class="panel"><div class="wrap planner">
-    <div style="display:flex;align-items:center;gap:10px"><h3>Plan &amp; shop</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Close</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><h3>Plan &amp; shop</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Done</button></div>
     <div class="seg" role="group" aria-label="Week"><button type="button" data-act="planWeek" data-v="0" aria-pressed="${off === 0}">This week</button><button type="button" data-act="planWeek" data-v="1" aria-pressed="${off === 1}">Next week</button></div>
     <div class="small"><b>${label}</b></div>
     ${avg}
@@ -2731,7 +2731,7 @@ function spState() { S.sp = S.sp || { style: 'all', avoid: [], picked: {} }; ret
 // The picker: style tabs, "leave out" allergen chips, three recipes per meal sized for this person, tick to add.
 function starterPickerHTML(dayKcal) {
   const sp = spState(); const avoid = new Set(sp.avoid);
-  const tabs = `<div class="seg sp-tabs" role="group" aria-label="Eating style">${STYLES.map(([k, l]) => `<button type="button" data-act="spStyle" data-v="${k}" aria-pressed="${sp.style === k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg days sp-tabs" role="group" aria-label="Eating style">${STYLES.map(([k, l]) => `<button type="button" data-act="spStyle" data-v="${k}" aria-pressed="${sp.style === k}">${l}</button>`).join('')}</div>`;
   const chips = `<div class="sp-avoid"><span class="small muted">Leave out:</span>${Object.entries(ALLERGEN_LABEL).map(([k, l]) => `<button type="button" class="chip chipbtn${avoid.has(k) ? ' on' : ''}" data-act="spAvoid" data-v="${k}" aria-pressed="${avoid.has(k)}">${l}</button>`).join('')}</div>`;
   const slots = SLOTS.filter(sl => SLOT_SHARE[sl]).map(sl => {
     const rs = STARTER_LIB.filter(r => r.style === sp.style && r.slot === sl && !libContains(r).some(a => avoid.has(a)));
@@ -2765,7 +2765,7 @@ function openStarterSheet() {
   const prev = document.querySelector('#sheetRoot .sheet .panel')?.scrollTop || 0;
   const { n, html } = starterPickerHTML(targets().kcal);
   document.getElementById('sheetRoot').innerHTML = `<div class="sheet" data-sp="app"><div class="panel"><div class="wrap">
-    <div style="display:flex;align-items:center;gap:10px"><h3>Starter meals</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Close</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><h3>Starter meals</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Done</button></div>
     <div class="small muted">Pick any you like. They're added to your meal plan as your own meals, so you can edit them any time.</div>
     ${html}
     <div class="sp-bar"><button type="button" class="btn" data-act="spAddApp"${n ? '' : ' disabled'}>${n ? `Add ${n} meal${n > 1 ? 's' : ''}` : 'Tick the meals you want'}</button></div>
@@ -3274,7 +3274,7 @@ function openNutrients() {
       ${extra.length ? `<div class="slotlabel">From your supplements</div><div class="card nutr"><div class="ngrp">${extra.map(row).join('')}</div><div class="small muted">Food isn't counted for these yet, only supplements.</div></div>` : ''}
       ${low.length && S.date === todayISO() && new Date().getHours() >= 18 ? `<div class="small nlow">Still low today: ${low.slice(0, 4).join(', ')}.</div>` : ''}`;
   document.getElementById('sheetRoot').innerHTML = `<div class="sheet" id="sheet"><div class="panel"><div class="wrap nsheet">
-    <div style="display:flex;align-items:center;gap:10px"><h3>Nutrients</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Close</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><h3>Nutrients</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="closeSheet">Done</button></div>
     <div class="small muted">${S.date === todayISO() ? 'Today' : fmtDay(S.date)}${total ? ` · from ${counted} of ${total} meal${total > 1 ? 's' : ''}` : ''}</div>
     <div class="chips"><span class="chip k">${r0(t.kcal).toLocaleString()} kcal</span><span class="chip p">P ${r0(t.p)} g</span><span class="chip c">C ${r0(t.c)} g</span><span class="chip f">F ${r0(t.f)} g</span></div>
     ${body}
@@ -3966,6 +3966,7 @@ document.addEventListener('click', async e => {
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
     case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
     case 'slotPick': { const inp = document.getElementById(b.dataset.for); if (inp) inp.value = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (b.dataset.for === 'cf_slot') { S.cf = S.cf || {}; S.cf.cf_slot = b.dataset.v; } break; }
+    case 'logAll': S.logAll = !S.logAll; render(); break;
     case 'pickOpen': pickSheet(b.dataset.k); break;
     case 'pickSet': document.getElementById('sheetRoot').innerHTML = ''; if (b.dataset.k === 'ex') S.progressEx = b.dataset.v; else S.cardioKey = b.dataset.v; render(); break;
     case 'rowOpen': S.openRow = S.openRow === b.dataset.id ? null : b.dataset.id; render(); break;
@@ -4448,6 +4449,7 @@ document.addEventListener('change', e => {
   }
   if (el.dataset.groc) { const k = el.dataset.groc; const on = el.checked; saveGrocery(gr => { if (on) gr.checked[k] = true; else delete gr.checked[k]; }); return; }
   if (el.id === 'cardioPick') { S.cardioKey = el.value; render(); return; }
+  if (el.id === 'ph_file') { const n = el.closest('.file-pick')?.querySelector('.file-name'); if (n) n.textContent = el.files[0]?.name || 'No photo chosen'; return; }
   if (el.id === 'exPick') { S.progressEx = el.value; render(); }
   else if (el.id === 'cmpA') { S.compare.a = el.value; render(); }
   else if (el.id === 'cmpB') { S.compare.b = el.value; render(); }
