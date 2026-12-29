@@ -1118,3 +1118,13 @@ details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .de
 details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del) > summary::-webkit-details-marker { display: none; }
 details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del) > summary::before { content: ""; width: 7px; height: 7px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .6; transition: transform .15s; }
 details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del)[open] > summary::before { transform: rotate(45deg); }
+
+/* Picker row (replaces the phone's own dropdown on Progress) */
+.pick-row { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.pick-row svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-style="soft"] .pick-row { border-radius: 16px; }
+.mach-list { max-height: 60vh; overflow-y: auto; }
+/* Weekly grid: an odd last tile spans the row */
+.wk-grid .wk-tile:last-child:nth-child(odd) { grid-column: 1 / -1; padding-right: 0; }
+/* Food row: quantity shows quietly until the row is opened */
+.frow-q { font-size: 14px; font-weight: 600; color: var(--muted); padding: 0 4px; }

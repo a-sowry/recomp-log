@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 91; // keep in step with VERSION in sw.js
+const APP_VERSION = 92; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -898,7 +898,7 @@ function viewToday() {
             <div class="t">${esc(m.name)}${fav ? ' <span class="fav-dot" aria-label="Favourite">★</span>' : ''}${m.unitG ? ` <span class="small muted">${r0(m.unitG * s)} g</span>` : ''}</div>
             <div class="chips"><span class="chip k">${r0(m.kcal * s)} kcal</span><span class="chip p">P ${r0(m.p * s)}</span><span class="chip c">C ${r0(m.c * s)}</span><span class="chip f">F ${r0(m.f * s)}</span></div>
           </div>
-          <div class="stepper">${s <= 0.5 ? `<button data-act="delMeal" data-id="${m.id}" aria-label="Remove ${esc(m.name)}" class="st-del">${trash}</button>` : `<button data-act="serv" data-id="${m.id}" data-d="-0.5" aria-label="Less">−</button>`}<span>${s}×</span><button data-act="serv" data-id="${m.id}" data-d="0.5" aria-label="More">+</button></div>
+          ${!open ? (s !== 1 ? `<span class="frow-q">${s}×</span>` : '') : `<div class="stepper">${s <= 0.5 ? `<button data-act="delMeal" data-id="${m.id}" aria-label="Remove ${esc(m.name)}" class="st-del">${trash}</button>` : `<button data-act="serv" data-id="${m.id}" data-d="-0.5" aria-label="Less">−</button>`}<span>${s}×</span><button data-act="serv" data-id="${m.id}" data-d="0.5" aria-label="More">+</button></div>`}
           ${open ? `<div class="frow-acts">${mk ? `<button type="button" data-act="openMeal" data-k="${mk}">Recipe and details</button>` : ''}<button type="button" data-act="favToggle" data-k="L:${m.id}" aria-pressed="${fav}">${fav ? 'Remove from favourites' : 'Add to favourites'}</button><button type="button" class="danger" data-act="delMeal" data-id="${m.id}">Delete</button></div>` : ''}
         </div>`;
       }
@@ -1227,7 +1227,7 @@ function viewTrain() {
   const tipDays = lsGet('rl:cfTip') || []; if (!tipDays.includes(S.date) && tipDays.length < 3) { tipDays.push(S.date); lsSet('rl:cfTip', tipDays); }
   const showTip = tipDays.includes(S.date); // the CrossFit tip shows on the first 3 days you open Train, then gets out of the way
   const customTip = S.trainDay === 'Custom' ? `<div class="small muted day-hint">Build any session: exercises, cardio or a WOD.</div>` : !showTip ? '' : `<div class="small muted day-hint">Doing CrossFit, a class or something different today? Tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button>.</div>`;
-  const segH = seg + (DAY_HINTS[S.trainDay] ? `<div class="small muted day-hint">${S.trainDay}: ${DAY_HINTS[S.trainDay].toLowerCase()}</div>` : '') + customTip;
+  const segH = seg + customTip;
   if (!S.loaded.sessions && navigator.onLine && !S.offlineAuth) return `<section class="sec">${segH}</section><div class="card skel" aria-busy="true" aria-label="Loading your lift history"><i></i><i></i><i class="short"></i></div>`;
   const d = getDraft();
   const saved = !!S.sessions[draftKey()];
@@ -1301,7 +1301,8 @@ function viewTrain() {
   const picker = groups.length ? `<select id="customPick" class="custom-pick" aria-label="Add an exercise you've done before"><option value="">+ Add a previous exercise</option>${groups.map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>` : '';
   const customHead = custom ? `<div class="card custom-head"><label class="f">Session name (optional)<input type="text" data-f="title" id="sessTitle" placeholder="e.g. Quick arms, hotel gym" value="${esc(d.title || '')}"></label>
       ${d.exercises.length ? '' : `<div class="small muted">Pick from your split or add any exercise. Your last weights fill in for you.</div>`}</div>` : '';
-  return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${segH}
+  const hint = DAY_HINTS[S.trainDay];
+  return `<section class="sec train-sec"><h2>Session <span class="aside">${hint ? `${hint} · ${fmtDay(S.date, { weekday: 'short', day: 'numeric', month: 'short' })}` : fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${segH}
     ${saved ? `<div class="small muted">Saved session. Changes overwrite it when you save again.</div>` : ''}</section>
     ${customHead}
     ${cards}
@@ -1598,9 +1599,10 @@ function viewCardioProgress() {
   for (let i = 7; i >= 0; i--) { const ws = addDays(ws0, -7 * i), we = addDays(ws, 6); weeks.push({ ws, d: h.filter(x => x.date >= ws && x.date <= we).reduce((n, x) => n + (x.c.dist || 0), 0), n: h.filter(x => x.date >= ws && x.date <= we).length }); }
   const wmax = Math.max(...weeks.map(w => w.d), 0);
   const latest = h[h.length - 1];
+  S.pickOpts = S.pickOpts || {}; S.pickOpts.cardio = keys.map(k => [k, lbl[k]]);
   return `${weeklyCard()}
   <section class="sec"><h2>Cardio</h2>
-    <select id="cardioPick" aria-label="Cardio type">${keys.map(k => `<option value="${esc(k)}" ${k === S.cardioKey ? 'selected' : ''}>${esc(lbl[k])}</option>`).join('')}</select>
+    ${pickRow('cardio', lbl[S.cardioKey] || S.cardioKey, 'Cardio type')}
   </section>
   <section class="card" style="display:grid;gap:12px">
     <div class="stat3">
@@ -1736,9 +1738,10 @@ function viewProgress() {
     const st = STEP_EXERCISES.has(p0.name);
     sumRows += `<tr><td><button class="linkbtn" data-act="pickEx" data-v="${esc(p.name)}">${esc(p.name)}</button><div class="small muted">${d}</div></td><td>${setTxt(l.top, st, l.ex)}</td><td class="r">${st || !l.e1 ? '' : kgFmt(r1(l.e1))}</td><td class="r ${ch == null ? '' : ch >= 0 ? 'up-txt' : 'down-txt'}">${ch == null ? '–' : (ch >= 0 ? '+' : '') + r0(ch) + '%'}</td></tr>`;
   }
+  S.pickOpts = S.pickOpts || {}; S.pickOpts.ex = names.map(n => [n, n]);
   return `${weeklyCard()}
   <section class="sec"><h2>Lift</h2>
-    <select id="exPick" aria-label="Exercise">${names.map(n => `<option ${n === S.progressEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    ${pickRow('ex', S.progressEx, 'Exercise')}
   </section>
   <section class="card" style="display:grid;gap:12px">
     <div class="stat3">
@@ -3036,6 +3039,17 @@ function weekSummary(ws) {
   let gpts = 0; if (gardenOn()) { for (const s of sess) gpts += GARDEN.WORKOUT; for (const d of logged) { gpts += GARDEN.FOOD_DAY; if (T.p && dayTotals(d).p >= T.p - 10) gpts += GARDEN.PROTEIN_DAY; } for (const d of days) if (d.cardio?.length) gpts += GARDEN.CARDIO * Math.min(d.cardio.length, 2); gpts += list.filter(w => inWeek(w.date)).length * GARDEN.WEIGH_IN; }
   return { ws, we, loggedDays: logged.length, avgKcal: avg(kcals), avgP: avg(prots), proteinHit: T.p ? prots.filter(p => p >= T.p - 10).length : 0, workouts: sess.length, workoutDays: sess.map(s => s.day === 'Custom' ? (s.name || 'Custom') : s.day).filter(Boolean), cardioMin: cardio.reduce((n, c) => n + (c.minutes || 0), 0), cardioN: cardio.length, wNow, wPrev, waistNow, waistPrev, pbs, suppTaken, suppPossible: supps.length * 7, gpts };
 }
+// A tappable row that opens a list sheet, in place of the phone's own dropdown
+function pickRow(kind, label, aria) {
+  return `<button type="button" class="pick-row" data-act="pickOpen" data-k="${kind}" aria-label="${aria}: ${esc(label || '')}. Change"><span>${esc(label || 'Choose')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></button>`;
+}
+function pickSheet(kind) {
+  const opts = (S.pickOpts || {})[kind] || []; const cur = kind === 'ex' ? S.progressEx : S.cardioKey;
+  document.getElementById('sheetRoot').innerHTML = `<div class="sheet mach-sheet"><div class="panel"><div class="wrap">
+    <div style="display:flex;align-items:center;gap:10px"><h3>${kind === 'ex' ? 'Choose a lift' : 'Choose an activity'}</h3><button type="button" class="btn ghost sm" style="margin-left:auto" data-act="machClose">Done</button></div>
+    <div class="mach-list">${opts.map(([v, l]) => `<div class="mach-opt${v === cur ? ' on' : ''}"><button type="button" class="mach-pick" data-act="pickSet" data-k="${kind}" data-v="${esc(v)}"><span class="radio" aria-hidden="true"></span>${esc(l)}</button></div>`).join('')}</div>
+  </div></div></div>`;
+}
 function weeklyCard() {
   S.weekOff = S.weekOff || 0;
   const ws = addDays(weekStart(todayISO()), -7 * S.weekOff);
@@ -3052,11 +3066,11 @@ function weeklyCard() {
         ${tile('Protein hit', `${w.proteinHit}/7`, w.avgP != null ? (T.p ? `avg ${r0(w.avgP)} g of ${T.p} g` : `avg ${r0(w.avgP)} g`) : 'days on target')}
         ${tile('Cardio', w.cardioMin ? `${w.cardioMin} min` : w.cardioN ? `${w.cardioN}×` : '–', w.cardioN ? `${w.cardioN} session${w.cardioN > 1 ? 's' : ''}` : '')}
         ${tile('Weight', w.wNow != null ? `${r1(w.wNow)} kg` : '–', wDiff != null ? `${wDiff > 0 ? '+' : ''}${r1(wDiff)} kg vs week before` : 'weekly average')}
-        ${tile('Waist', w.waistNow ? `${w.waistNow.waist} cm` : '–', waistDiff != null ? `${waistDiff > 0 ? '+' : ''}${r1(waistDiff)} cm` : '', waistDiff != null ? (waistDiff <= 0 ? 'up-txt' : 'down-txt') : '')}
+        ${tile('Waist', w.waistNow ? `${w.waistNow.waist} cm` : '–', waistDiff == null ? '' : waistDiff === 0 ? 'no change' : `${waistDiff > 0 ? '+' : ''}${r1(waistDiff)} cm vs week before`, waistDiff ? (waistDiff < 0 ? 'up-txt' : 'down-txt') : '')}
+        ${w.suppPossible ? tile('Supplements', `${w.suppTaken}/${w.suppPossible}`, 'doses taken') : ''}
+        ${gardenOn() && w.gpts ? tile(gm().tile || 'Forest', `+${w.gpts}`, 'growth this week') : ''}
       </div>
       ${w.pbs.length ? `<div class="wk-pbs"><span class="wk-k">Personal bests</span>${w.pbs.map(p => `<span class="chip pb">${esc(p.name)}</span>`).join('')}</div>` : ''}
-      ${w.suppPossible ? `<div class="small muted">Supplements taken: ${w.suppTaken} of ${w.suppPossible}</div>` : ''}
-      ${gardenOn() && w.gpts ? `<div class="small muted">${gm().grew} +${w.gpts} this week.</div>` : ''}
     </div></section>`;
 }
 
@@ -3947,6 +3961,8 @@ document.addEventListener('click', async e => {
     }
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
     case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
+    case 'pickOpen': pickSheet(b.dataset.k); break;
+    case 'pickSet': document.getElementById('sheetRoot').innerHTML = ''; if (b.dataset.k === 'ex') S.progressEx = b.dataset.v; else S.cardioKey = b.dataset.v; render(); break;
     case 'rowOpen': S.openRow = S.openRow === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'feelTags': { const d = getDraft(); d.feel = d.feel || { mood: 0, energy: '', tags: [] }; d.feel.tagsOpen = true; persistDraft(); render(); break; }
     case 'trainAdd': S.trainAdd = !S.trainAdd; render(); break;
