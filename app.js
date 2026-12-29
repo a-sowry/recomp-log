@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 90; // keep in step with VERSION in sw.js
+const APP_VERSION = 91; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -976,7 +976,7 @@ function viewToday() {
       <div class="card" style="display:grid;gap:10px">
       ${stepsCard(day)}
       ${trainCardioOn(S.date).length ? `<div class="rows">${trainCardioOn(S.date).map(c => `<div class="row"><div><span class="t">${esc(cardioLabel(c))}</span> <span class="muted">${esc(cardioTxt(c))}</span></div><span class="small muted">In Train</span></div>`).join('')}</div>` : ''}
-      <div class="small muted">Runs, swims, rides and rows: log them in Train (+ Add cardio) to track pace and PBs. Use this for anything else, like abs or a sport.</div>
+      <div class="small muted">Log runs, swims, rides and rows in Train to track pace and PBs. Use this for everything else, like abs or a sport.</div>
       ${cardio.length ? `<div class="rows">${cardio.map(c => `<div class="row"><div><span class="t">${esc(c.type)}</span> <span class="muted">${c.minutes ? c.minutes + ' min' : ''}${c.note ? ' · ' + esc(c.note) : ''}</span></div><button class="btn sm ghost" data-act="delCardio" data-id="${c.id}">Remove</button></div>`).join('')}</div>` : ''}
       <form id="cardioForm" class="formrow">
         <label class="f">Activity<select id="cd_type">${CARDIO_TYPES.map(c => `<option>${c}</option>`).join('')}</select></label>
@@ -1222,11 +1222,11 @@ function viewTrain() {
     const day = S.days[S.date];
     return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${seg}<div class="small muted day-hint">Training today after all? Pick a day above, or tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button> for CrossFit, a class or anything else.</div></section>
     ${splitDays().length ? '' : `<div class="card" style="display:grid;gap:8px"><b>No training split set up yet.</b><div class="small muted">Build your own split in Settings: name your days, pick which weekdays they're on, and add exercises. Or tap Custom to log any session.</div><div><button class="btn sm" data-act="openSplit">Set up my split</button></div></div>`}
-    <div class="card empty"><b>Rest day.</b>Going for a run, swim or ride? Log it here to track your pace, distance and PBs. For anything else, like abs or a sport, use Food → Steps &amp; cardio. ${day?.cardio?.length ? `Logged today: ${day.cardio.map(c => esc(c.type)).join(', ')}.` : ''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cardioRest">Log cardio</button><button class="btn ghost" data-act="tab" data-v="today">Go to steps &amp; cardio</button></div></div>`;
+    <div class="card empty"><b>Rest day.</b>Going for a run, swim or ride? Log it to track your pace and PBs. ${day?.cardio?.length ? `Logged today: ${day.cardio.map(c => esc(c.type)).join(', ')}.` : ''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cardioRest">Log cardio</button><button class="btn ghost" data-act="tab" data-v="today">Go to steps &amp; cardio</button></div></div>`;
   }
   const tipDays = lsGet('rl:cfTip') || []; if (!tipDays.includes(S.date) && tipDays.length < 3) { tipDays.push(S.date); lsSet('rl:cfTip', tipDays); }
   const showTip = tipDays.includes(S.date); // the CrossFit tip shows on the first 3 days you open Train, then gets out of the way
-  const customTip = S.trainDay === 'Custom' ? `<div class="small muted day-hint">Custom: build any session. Add exercises, cardio like a run or swim, or a WOD for CrossFit and classes.</div>` : !showTip ? '' : `<div class="small muted day-hint">Doing CrossFit, a class or something different today? Tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button>.</div>`;
+  const customTip = S.trainDay === 'Custom' ? `<div class="small muted day-hint">Build any session: exercises, cardio or a WOD.</div>` : !showTip ? '' : `<div class="small muted day-hint">Doing CrossFit, a class or something different today? Tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button>.</div>`;
   const segH = seg + (DAY_HINTS[S.trainDay] ? `<div class="small muted day-hint">${S.trainDay}: ${DAY_HINTS[S.trainDay].toLowerCase()}</div>` : '') + customTip;
   if (!S.loaded.sessions && navigator.onLine && !S.offlineAuth) return `<section class="sec">${segH}</section><div class="card skel" aria-busy="true" aria-label="Loading your lift history"><i></i><i></i><i class="short"></i></div>`;
   const d = getDraft();
@@ -1300,7 +1300,7 @@ function viewTrain() {
   const groups = splitDays().map(dn => [dn, prog[dn].filter(e => !inSess.has(e.name)).map(e => [dn + '|' + e.name, e.name])]).concat([['Other exercises you\'ve done', hist.map(n => ['|' + n, n])]]).filter(([, xs]) => xs.length);
   const picker = groups.length ? `<select id="customPick" class="custom-pick" aria-label="Add an exercise you've done before"><option value="">+ Add a previous exercise</option>${groups.map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>` : '';
   const customHead = custom ? `<div class="card custom-head"><label class="f">Session name (optional)<input type="text" data-f="title" id="sessTitle" placeholder="e.g. Quick arms, hotel gym" value="${esc(d.title || '')}"></label>
-      ${d.exercises.length ? '' : `<div class="small muted">Build a session that fits the time you've got. Pick exercises from your split below and their last weights fill in, or add any exercise by name.</div>`}</div>` : '';
+      ${d.exercises.length ? '' : `<div class="small muted">Pick from your split or add any exercise. Your last weights fill in for you.</div>`}</div>` : '';
   return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${segH}
     ${saved ? `<div class="small muted">Saved session. Changes overwrite it when you save again.</div>` : ''}</section>
     ${customHead}
@@ -1583,7 +1583,7 @@ function isWorkout(s) { return s.source !== 'spreadsheet' && !!(s.exercises?.len
 /* ---------- Progress → Cardio ---------- */
 function viewCardioProgress() {
   const all = []; for (const s of sessionsSorted()) for (const c of s.cardio || []) all.push({ date: s.date, c });
-  if (!all.length) return weeklyCard() + `<div class="card empty"><b>No cardio logged in Train yet.</b>In any workout, tap <b>+ Add cardio</b> to log a run, swim, ride or row with distance and time. Your pace, distances and PBs show up here.<div style="margin-top:10px"><button class="btn ghost" data-act="tab" data-v="train">Go to Train</button></div></div>`;
+  if (!all.length) return weeklyCard() + `<div class="card empty"><b>No cardio logged in Train yet.</b>In any workout, tap <b>+ Add</b> and choose Cardio to log a run, swim, ride or row. Your pace, distances and PBs show up here.<div style="margin-top:10px"><button class="btn ghost" data-act="tab" data-v="train">Go to Train</button></div></div>`;
   const keys = []; const lbl = {}; for (const { c } of all) { const k = cardioKey(c); if (!keys.includes(k)) { keys.push(k); lbl[k] = cardioLabel(c); } }
   if (!S.cardioKey || !keys.includes(S.cardioKey)) S.cardioKey = keys[0];
   const h = cardioHistory(S.cardioKey); const c0 = h[h.length - 1].c; const K = ck(c0); const b = cardioBests(h);
@@ -3609,7 +3609,7 @@ function carPicker(act, cur, soft = softTheme()) {
 function growSettings() {
   const soft = softTheme(); const kind = growKind(); const M = gm();
   return `<div class="card" style="display:grid;gap:10px"><div class="slotlabel" style="padding-top:0">Grow something</div>
-      <div class="small muted">Something on the Food tab that grows as you log, and fastest when you work out. Finished ones go to their own tab.</div>
+      <div class="small muted">Grows as you log, fastest when you train. Finished ones go to their own tab.</div>
       <div class="f"><span>Weekly workout goal</span><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="stepper"><button type="button" data-act="weekGoal" data-d="-1" aria-label="Fewer">−</button><span>${weekGoal()}</span><button type="button" data-act="weekGoal" data-d="1" aria-label="More">+</button></div>
         <span class="small muted">${S.config?.weekGoal ? `<button type="button" class="linkbtn" data-act="weekGoal" data-d="auto">Match my split (${weekGoalAuto()})</button>` : 'Matches your training split'}</span></div></div>
       <div class="seg" role="group" aria-label="Show it">
@@ -3635,7 +3635,7 @@ function openSettings() {
   const ed = `<details class="card split-wrap" id="splitEditor"${S.splitOpen ? ' open' : ''}>
       <summary><span class="sw-head"><b>Training split</b><span class="small sw-over">${overview}</span></span><span class="linkbtn sw-edit">Edit</span></summary>
       <div class="split-body">
-        <div class="small muted">Tap a day to change its name, weekdays or exercises. The Train tab opens on the right day automatically. Tap Save at the bottom when you're done.</div>
+        <div class="small muted">Tap a day to edit it. Train opens on the right day automatically.</div>
         <div id="splitDays">${sl.map((sd, di) => dayEditor(sd, prog[sd.name] || [], di)).join('')}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="pgAddDay">+ Add a training day</button><button type="button" class="btn ghost sm" data-act="pgStarter">Use the starter split</button><button type="button" class="btn ghost sm" data-act="pgClear">Clear my split</button></div>
       </div>
@@ -3649,12 +3649,12 @@ function openSettings() {
       ${NATIVE ? '' : `<div class="icon-note"><img src="icons/t/${findTheme(S.config?.theme)?.id || 'auto'}-180.png" alt="" width="40" height="40"><span class="small muted">Your home-screen icon matches this colour. Phones lock the icon in when you add the app, so to update it, remove Refyne from your home screen and add it again from ${/iPhone|iPad/.test(navigator.userAgent) ? 'Safari (Share → Add to Home Screen)' : 'your browser menu'}. Your data stays.</span></div>`}
     </div>
     <div class="card" style="display:grid;gap:10px"><div class="slotlabel" style="padding-top:0">Food page</div>
-      <div class="small muted">Choose what shows on the Food tab. Everything you turn off still works, it's just out of the way.</div>
+      <div class="small muted">Choose what shows on the Food tab. Anything you hide still works.</div>
       ${[['water', 'Water'], ['steps', 'Steps and cardio'], ['supps', 'Supplements'], ['week', 'Last 7 days'], ['fits', "Meal ideas for what's left"]].map(([k, l]) => `<label class="tick"><input type="checkbox" data-food="${k}" ${foodShown()[k] ? 'checked' : ''}> ${l}</label>`).join('')}
     </div>
     ${growSettings()}
     <div class="card" style="display:grid;gap:10px"><div class="slotlabel" style="padding-top:0">Meal plan</div>
-      <div class="small muted">Your meals: ${(S.config?.foods || []).length}. Starter meals come in Everything, Pescatarian, Vegetarian and Vegan, with allergen filters, and are sized to your targets. ${(S.config?.hiddenRecipes || []).length < RECIPES.length ? `Showing ${RECIPES.length - (S.config?.hiddenRecipes || []).length} of ${RECIPES.length} classic meals.` : ''} Tap × on any meal to remove it.</div>
+      <div class="small muted">Your meals: ${(S.config?.foods || []).length}. Starter meals come in four eating styles with allergen filters, sized to your targets. ${(S.config?.hiddenRecipes || []).length < RECIPES.length ? `Showing ${RECIPES.length - (S.config?.hiddenRecipes || []).length} of ${RECIPES.length} classic meals.` : ''}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn sm" data-act="openStarters">Browse starter meals</button>
         ${(S.config?.hiddenRecipes || []).length ? '<button type="button" class="btn ghost sm" data-act="restoreRecipes">Show classic meals</button>' : ''}
@@ -3668,14 +3668,14 @@ function openSettings() {
         <label class="f">Carbs g<input type="number" id="t_c" value="${T.c}" min="0" max="800"></label>
         <label class="f">Fat g<input type="number" id="t_f" value="${T.f}" min="0" max="300"></label>
       </div>
-      ${T.kcal ? '' : '<div class="banner warn-soft" id="t_none">No targets set yet. Tap "Work out my targets" to calculate them from your age, height, weight, activity and goal, or type your own in above.</div>'}
+      ${T.kcal ? '' : '<div class="banner warn-soft" id="t_none">No targets yet. Tap Work out my targets, or type your own above.</div>'}
       <div id="t_warn">${lowKcalWarn(T.kcal)}</div>
-      <div class="small muted">On days with extra exercise, like a long hike, swim or run, eat a bit more to fuel it.</div>
+      <div class="small muted">On big activity days, eat a bit more to fuel it.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ${T.kcal ? 'ghost ' : ''}sm" data-act="redoSetup">${T.kcal ? 'Recalculate from my stats' : 'Work out my targets'}</button><button type="button" class="btn ghost sm" data-act="openMethods">How it's calculated</button></div>
     </div>
     <div class="card" style="display:grid;gap:10px"><div class="slotlabel" style="padding-top:0">Logging sets</div>
       <label class="tick"><input type="checkbox" data-food="halfReps" ${halfRepsOn() ? 'checked' : ''}> Show a Half reps column</label>
-      <div class="small muted">For partial reps: extra half-range reps done after the full ones, once you can't do another full rep.</div>
+      <div class="small muted">For partials: half-range reps after you can't do another full one.</div>
     </div>
     <div class="card" style="display:grid;gap:10px"><div class="slotlabel" style="padding-top:0">Rest timer</div>
       <label class="tick"><input type="checkbox" data-food="timer" ${S.config?.timerHidden ? '' : 'checked'}> Show the rest timer on the Train tab</label>
@@ -3683,10 +3683,10 @@ function openSettings() {
       <label class="f">Volume <span class="small muted" id="tv_show">${timerVol()}%</span><input type="range" id="tv_vol" min="0" max="100" step="5" value="${timerVol()}" class="range"></label>
       <div class="f"><span class="small muted">Beeps when rest is over</span><div class="seg">${[1, 2, 3].map(n => `<button type="button" data-act="timerBeeps" data-v="${n}" aria-pressed="${timerBeeps() === n}">${n}</button>`).join('')}</div></div>
       <div><button type="button" class="btn ghost sm" data-act="testBeep">Test sound</button></div>
-      <div class="small muted">The beep also depends on your phone's volume, and on iPhone it won't play if the ring/silent switch is on silent. It briefly turns your music down so you can hear it.</div>
+      <div class="small muted">Follows your phone's volume. On iPhone the silent switch mutes it. Music dips briefly so you hear it.</div>
       <div class="slotlabel">Notify me when rest is over</div>
       ${!pushSupported() ? `<div class="small muted">${/iPhone|iPad/.test(navigator.userAgent) && !isStandalone() ? 'Open Refyne from its Home Screen icon (not Safari) to turn this on. Needs iOS 16.4 or later.' : 'This browser can\'t show notifications.'}</div>`
-        : `<div class="small muted">Get a notification when your rest timer ends, even if you've switched to music or locked your phone. This is set per phone.</div>
+        : `<div class="small muted">Get a notification when rest is over, even with your phone locked. Set per phone.</div>
       <div class="seg" role="group" aria-label="Rest notifications"><button type="button" data-act="pushOn" aria-pressed="${pushOn()}">On</button><button type="button" data-act="pushOff" aria-pressed="${!pushOn()}">Off</button></div>
       ${pushOn() ? '<div><button type="button" class="btn ghost sm" data-act="pushTest">Send a test in 5 seconds</button></div><div class="small muted">Tap it, then lock your phone or switch apps.</div>' : ''}`}
     </div>

@@ -1107,3 +1107,14 @@ td .linkbtn { color: var(--ink); text-align: left; font-weight: 600; }
 .skel i { display: block; height: 14px; border-radius: 7px; background: var(--sunk); }
 .skel i:first-child { height: 22px; width: 55%; }
 .skel i.short { width: 35%; }
+
+/* Brand: a calmer wordmark that matches the sentence-case type (soft themes keep their italic) */
+:root:not([data-style="soft"]) .brand { text-transform: none; letter-spacing: -.01em; font-size: 24px; gap: 9px; }
+:root:not([data-style="soft"]) .brand.big { font-size: 38px; letter-spacing: -.015em; }
+.brand .plate { box-shadow: none; }
+
+/* One disclosure style everywhere: a small chevron instead of the browser's default triangle */
+details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del) > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 36px; }
+details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del) > summary::-webkit-details-marker { display: none; }
+details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del) > summary::before { content: ""; width: 7px; height: 7px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .6; transition: transform .15s; }
+details:is(.small, .privacy, .steps-more, .garden-how, .pw, .more-meas, .fb, .del)[open] > summary::before { transform: rotate(45deg); }
