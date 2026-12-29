@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 85; // keep in step with VERSION in sw.js
+const APP_VERSION = 86; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -4344,7 +4344,7 @@ document.addEventListener('change', e => {
     return;
   }
   if (el.closest?.('#customForm') && (el.id === 'cf_slot' || el.id === 'cf_save')) { S.cf = S.cf || {}; S.cf[el.id] = el.type === 'checkbox' ? el.checked : el.value; }
-  if (el.id === 'customPick' && el.value) {
+  if (el.id === 'customPick' && el.value) { S.trainAdd = false;
     const [dn, name] = el.value.split('|'); const machine = lastMachine(name); const last = lastFor(name, S.date, machine);
     const spec = (program()[dn] || []).find(x => x.name === name) || Object.values(program()).flat().find(x => x.name === name) || { sets: Math.min(6, last?.sets.length || 3), min: 8, max: 12 };
     const rows = [];
