@@ -929,3 +929,51 @@ details.dayedit[open] > summary::after { transform: rotate(-135deg); margin-top:
 .feel-tag { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .feel-tag[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .last-feel { color: var(--muted); }
+
+/* ---------- Train tab polish: one shape language, one accent, quieter cards ---------- */
+.seg.days { flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 3px; background: var(--sunk); border-radius: 12px; scrollbar-width: none; }
+.seg.days::-webkit-scrollbar { display: none; }
+.seg.days button { flex: 1 0 auto; border: 0; background: transparent; border-radius: 9px; min-height: 38px; padding: 6px 12px; color: var(--muted); }
+.seg.days button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.card.ex { display: grid; gap: 8px; padding: 14px 14px 6px; }
+.card.ex .ex-head { position: relative; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.card.ex .ex-head input { border-bottom-color: transparent; font-size: 20px; padding: 4px 0; }
+.card.ex .ex-head input:focus { border-bottom: 1px solid var(--line); }
+.ex-more { flex: 0 0 auto; width: 44px; height: 44px; margin: -8px -10px -8px 0; display: grid; place-items: center; border: 0; background: none; color: var(--muted); border-radius: 12px; }
+.ex-more svg { width: 22px; height: 22px; fill: currentColor; }
+.ex-more[aria-expanded="true"] { background: var(--sunk); color: var(--ink); }
+.ex-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 240px; display: grid; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
+.ex-menu button { text-align: left; min-height: 44px; padding: 0 12px; border: 0; background: none; border-radius: 9px; font: inherit; font-size: 15px; color: var(--ink); }
+.ex-menu button:hover, .ex-menu button:focus-visible { background: var(--sunk); }
+.ex-menu button.danger { color: var(--red); }
+.ex-meta { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; margin-top: -4px; }
+.ex-meta .mach-tag { font-size: 13px; padding: 2px 8px; }
+.card.ex .last { font-size: 14px; color: var(--ink); }
+.card.ex .last .last-d, .card.ex .last-feel { color: var(--muted); }
+.card.ex .hint { display: block; background: none; padding: 0; border-radius: 0; font-size: 13px; font-weight: 500; }
+.card.ex .hint.up { color: var(--green); background: none; }
+.card.ex .hint.hold { color: var(--muted); background: none; }
+.card.ex .hint::before { content: "→ "; }
+.card.ex .sethead { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+.card.ex .setrow input { min-height: 44px; border-radius: 10px; }
+.card.ex .setrow .dropbtn { min-height: 44px; border-style: solid; }
+.ex-addset { min-height: 44px; border: 0; background: none; color: var(--red); font: inherit; font-weight: 600; font-size: 15px; text-align: left; padding: 0; }
+.ex-opts .opts-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.add-main { width: 100%; min-height: 48px; justify-content: center; }
+.add-block { display: grid; gap: 8px; }
+.add-block-h { display: flex; align-items: center; justify-content: space-between; }
+.add-block .custom-pick { min-height: 44px; }
+.add-opt { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font: inherit; color: var(--ink); }
+.add-opt span { font-size: 13px; color: var(--muted); }
+.feel-more { min-height: 44px; border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: 14px; font-weight: 600; color: var(--red); }
+.feel-tag { min-height: 36px; }
+.savebar { padding: 8px 10px; flex-wrap: nowrap; }
+.savebar .timer-wrap { min-width: 0; }
+.savebar .timer .btn.sm { min-height: 44px; min-width: 44px; padding: 0 6px; }
+.savebar .timer-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.savebar > .btn { min-height: 44px; padding: 0 14px; }
+.day-hint .linkbtn { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.seg.days { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+
+.train-sec > h2 { text-transform: none; letter-spacing: 0; font-size: 22px; color: var(--ink); }
+html { scroll-padding-bottom: 170px; }

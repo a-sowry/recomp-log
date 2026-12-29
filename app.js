@@ -1068,7 +1068,7 @@ function feelCard(f) {
     <div><b>How did it feel?</b> <span class="small muted">Optional. Helps explain your good and bad days.</span></div>
     <div class="feel-row"><span class="feel-l">Overall</span><div class="seg seg-wrap" role="group" aria-label="Overall feeling">${FEEL_MOOD.map((m, i) => `<button type="button" data-act="feelMood" data-v="${i + 1}" aria-pressed="${f.mood === i + 1}">${m}</button>`).join('')}</div></div>
     <div class="feel-row"><span class="feel-l">Energy</span><div class="seg" role="group" aria-label="Energy">${FEEL_ENERGY.map(([v, l]) => `<button type="button" data-act="feelEnergy" data-v="${v}" aria-pressed="${f.energy === v}">${l}</button>`).join('')}</div></div>
-    <div class="feel-row"><span class="feel-l">Anything that affected it?</span><div class="feel-tags" role="group" aria-label="Things that affected the workout">${FEEL_TAGS.map(t => `<button type="button" class="feel-tag" data-act="feelTag" data-v="${esc(t)}" aria-pressed="${!!f.tags?.includes(t)}">${t}</button>`).join('')}</div></div>
+    ${!(f.tagsOpen || f.tags?.length) ? `<button type="button" class="feel-more" data-act="feelTags">+ Anything that affected it? (tired, hungry, sore…)</button>` : `<div class="feel-row"><span class="feel-l">Anything that affected it?</span><div class="feel-tags" role="group" aria-label="Things that affected the workout">${FEEL_TAGS.map(t => `<button type="button" class="feel-tag" data-act="feelTag" data-v="${esc(t)}" aria-pressed="${!!f.tags?.includes(t)}">${t}</button>`).join('')}</div></div>`}
   </div>`;
 }
 // Half reps (partials) column: on if you've turned it on, or if you've ever logged them.
@@ -1171,7 +1171,7 @@ function getDraft() {
   const key = draftKey();
   if (S.drafts[key]) return S.drafts[key];
   const saved = lsGet('draft:' + key);
-  if (saved) return (S.drafts[key] = saved);
+  if (saved) { (saved.exercises || []).forEach(x => { x.menuOpen = false; }); return (S.drafts[key] = saved); }
   const existing = S.sessions[key];
   const prog = program()[S.trainDay] || [];
   let d;
@@ -1206,14 +1206,16 @@ function viewTrain() {
     S.trainDay = picked || (S.sessions[S.date + '_' + def] ? def : loggedDay) || def;
   }
   if (S.trainDay !== 'Custom' && S.trainDay !== 'Rest' && !splitDays().includes(S.trainDay)) S.trainDay = 'Rest';
-  const seg = `<div class="seg" role="group" aria-label="Session">${[...splitDays(), 'Custom', 'Rest'].map(d => `<button data-act="trainDay" data-v="${d}" aria-pressed="${S.trainDay === d}">${d}</button>`).join('')}</div>`;
+  const seg = `<div class="seg days" role="group" aria-label="Session">${[...splitDays(), 'Custom', 'Rest'].map(d => `<button data-act="trainDay" data-v="${d}" aria-pressed="${S.trainDay === d}">${d}</button>`).join('')}</div>`;
   if (S.trainDay === 'Rest') {
     const day = S.days[S.date];
-    return `<section class="sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${seg}<div class="small muted day-hint">Training today after all? Pick a day above, or tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button> for CrossFit, a class or anything else.</div></section>
+    return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${seg}<div class="small muted day-hint">Training today after all? Pick a day above, or tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button> for CrossFit, a class or anything else.</div></section>
     ${splitDays().length ? '' : `<div class="card" style="display:grid;gap:8px"><b>No training split set up yet.</b><div class="small muted">Build your own split in Settings: name your days, pick which weekdays they're on, and add exercises. Or tap Custom to log any session.</div><div><button class="btn sm" data-act="openSplit">Set up my split</button></div></div>`}
     <div class="card empty"><b>Rest day.</b>Going for a run, swim or ride? Log it here to track your pace, distance and PBs. For anything else, like abs or a sport, use Food → Steps &amp; cardio. ${day?.cardio?.length ? `Logged today: ${day.cardio.map(c => esc(c.type)).join(', ')}.` : ''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cardioRest">Log cardio</button><button class="btn ghost" data-act="tab" data-v="today">Go to steps &amp; cardio</button></div></div>`;
   }
-  const customTip = S.trainDay === 'Custom' ? `<div class="small muted day-hint">Custom: build any session. Add exercises, cardio like a run or swim, or a WOD for CrossFit and classes.</div>` : `<div class="small muted day-hint">Doing CrossFit, a class or something different today? Tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button>.</div>`;
+  const tipDays = lsGet('rl:cfTip') || []; if (!tipDays.includes(S.date) && tipDays.length < 3) { tipDays.push(S.date); lsSet('rl:cfTip', tipDays); }
+  const showTip = tipDays.includes(S.date); // the CrossFit tip shows on the first 3 days you open Train, then gets out of the way
+  const customTip = S.trainDay === 'Custom' ? `<div class="small muted day-hint">Custom: build any session. Add exercises, cardio like a run or swim, or a WOD for CrossFit and classes.</div>` : !showTip ? '' : `<div class="small muted day-hint">Doing CrossFit, a class or something different today? Tap <button type="button" class="linkbtn" data-act="trainDay" data-v="Custom">Custom</button>.</div>`;
   const segH = seg + (DAY_HINTS[S.trainDay] ? `<div class="small muted day-hint">${S.trainDay}: ${DAY_HINTS[S.trainDay].toLowerCase()}</div>` : '') + customTip;
   if (!S.loaded.sessions && navigator.onLine && !S.offlineAuth) return `<section class="sec">${segH}</section><div class="card empty">Loading your lift history…</div>`;
   const d = getDraft();
@@ -1227,19 +1229,20 @@ function viewTrain() {
     const scheme = !ex.max ? '' : `${ex.sets} set${ex.sets === 1 ? '' : 's'}` + (ex.unit === 'sec' ? ` · ${rng} s` : useReps ? ` · ${rng} ${steps ? 'steps' : 'reps'}` : '');
     const half = !steps && halfReps && useReps; const gc = half ? ' half' : '';
     const k = 1 + (useReps ? 1 : 0) + (half ? 1 : 0) + (useSecs ? 1 : 0);
-    const gs = ` style="grid-template-columns:26px repeat(${k}, minmax(0, 1fr)) ${steps || !useReps ? '0px' : '84px'}"`;
-    let rows = `<div class="sethead${gc}"${gs}><span>Set</span><span>${side ? 'kg / side' : 'kg'}</span>${useReps ? `<span>${steps ? 'Steps' : 'Reps'}</span>` : ''}${half ? '<span>Half reps</span>' : ''}${useSecs ? '<span>Seconds</span>' : ''}<span></span></div>`;
+    const drops = !steps && useReps && (ex.showDrops || ex.rows.some(r => r.drop));
+    const gs = ` style="grid-template-columns:28px repeat(${k}, minmax(0, 1fr))${drops ? ' 84px' : ''}"`;
+    let rows = `<div class="sethead${gc}"${gs}><span>Set</span><span>${side ? 'kg / side' : 'kg'}</span>${useReps ? `<span>${steps ? 'Steps' : 'Reps'}</span>` : ''}${half ? '<span>Half reps</span>' : ''}${useSecs ? '<span>Seconds</span>' : ''}${drops ? '<span></span>' : ''}</div>`;
     ex.rows.forEach((r, ri) => {
       rows += `<div class="setrow${gc}"${gs}><span class="n">${ri + 1}</span>
         <input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Set ${ri + 1} weight${side ? ' per side' : ''}" data-f="kg" data-e="${ei}" data-r="${ri}" value="${r.kg ?? ''}" id="kg_${ei}_${ri}"${useReps ? '' : ' placeholder="0"'}>
         ${useReps ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} reps" data-f="reps" data-e="${ei}" data-r="${ri}" value="${r.reps ?? ''}" placeholder="${r.ph ?? ''}" id="rp_${ei}_${ri}">` : ''}
         ${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} half reps" data-f="partials" data-e="${ei}" data-r="${ri}" value="${r.partials ?? ''}" placeholder="0" id="pa_${ei}_${ri}">` : ''}
         ${useSecs ? `<input type="number" inputmode="numeric" min="0" aria-label="Set ${ri + 1} seconds" data-f="secs" data-e="${ei}" data-r="${ri}" value="${r.secs ?? ''}" placeholder="${r.phs ?? ''}" id="sc_${ei}_${ri}">` : ''}
-        ${steps || !useReps ? '<span></span>' : `<button class="dropbtn" data-act="drop" data-e="${ei}" data-r="${ri}" aria-pressed="${!!r.drop}" aria-label="${r.drop ? 'Remove the drop set' : 'Add a drop set'} for set ${ri + 1}">${r.drop ? 'Drop set ×' : '+ Drop set'}</button>`}</div>`;
+        ${!drops ? '' : `<button class="dropbtn" data-act="drop" data-e="${ei}" data-r="${ri}" aria-pressed="${!!r.drop}" aria-label="${r.drop ? 'Remove the drop set' : 'Add a drop set'} for set ${ri + 1}">${r.drop ? 'Drop set ×' : '+ Drop set'}</button>`}</div>`;
       if (r.drop && useReps && !steps) rows += `<div class="setrow drop${gc}"${gs}><span class="n">↳</span>
         <input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Drop weight${side ? ' per side' : ''}" data-f="dkg" data-e="${ei}" data-r="${ri}" value="${r.drop.kg ?? ''}" id="dkg_${ei}_${ri}">
         <input type="number" inputmode="numeric" min="0" aria-label="Drop reps" data-f="dreps" data-e="${ei}" data-r="${ri}" value="${r.drop.reps ?? ''}" id="drp_${ei}_${ri}">
-        ${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Drop half reps" data-f="dpartials" data-e="${ei}" data-r="${ri}" value="${r.drop.partials ?? ''}" placeholder="0" id="dpa_${ei}_${ri}">` : ''}${useSecs ? '<span></span>' : ''}<span class="small muted drop-lbl">drop set</span></div>`;
+        ${half ? `<input type="number" inputmode="numeric" min="0" aria-label="Drop half reps" data-f="dpartials" data-e="${ei}" data-r="${ri}" value="${r.drop.partials ?? ''}" placeholder="0" id="dpa_${ei}_${ri}">` : ''}${useSecs ? '<span></span>' : ''}<span class="small muted drop-lbl">drop</span></div>`;
     });
     const sideNote = side ? `<div class="small muted">Total = ${kgFmt(o.bar)} kg ${o.bar ? 'bar' : 'base'} + 2 × the weight per side.${(() => { const t = ex.rows.map(r => r.kg === '' || r.kg == null ? null : totalOf(r.kg, o.bar)).filter(x => x != null); return t.length ? ` Your sets: ${[...new Set(t)].map(x => kgFmt(x) + ' kg').join(', ')}.` : ''; })()}</div>` : '';
     const opts = steps ? '' : ex.optOpen ? `<div class="ex-opts">
@@ -1249,17 +1252,31 @@ function viewTrain() {
         <div class="seg" role="group" aria-label="How to enter weight"><button type="button" data-act="exWmode" data-e="${ei}" data-v="total" aria-pressed="${!side}">Total weight</button><button type="button" data-act="exWmode" data-e="${ei}" data-v="side" aria-pressed="${side}">Per side</button></div>
         ${side ? `<label class="f">Bar weight (kg)<input type="number" inputmode="decimal" step="0.5" min="0" data-f="bar" data-e="${ei}" value="${o.bar}" id="bar_${ei}"></label>
         <div class="small muted">Olympic bar 20 kg, women's bar 15 kg, EZ bar about 10 kg. Use 0 for dumbbells or plate-loaded machines where you only count the plates.</div>` : ''}
-        <div class="small muted">Refyne remembers this for ${esc(ex.name || 'this exercise')} next time.</div>
+        <div class="opts-foot"><span class="small muted">Refyne remembers this for ${esc(ex.name || 'this exercise')}.</span><button type="button" class="btn sm ghost" data-act="exOpts" data-e="${ei}">Done</button></div>
       </div>` : '';
+    const more = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+    const lastTxt = !last ? '' : (() => {
+      const ws = last.sets; const disp = side ? { wmode: 'side', bar: o.bar } : last.ex;
+      const simple = ws.every(x => x.reps && !x.secs && !x.drop && !x.partials && x.kg === ws[0].kg && x.unit !== 'steps');
+      if (simple && !steps) return `${side ? kgFmt(sideOf(ws[0].kg, o.bar)) + ' kg a side' : kgFmt(ws[0].kg) + ' kg'} × ${ws.map(x => x.reps).join(', ')}`;
+      return ws.map(x => setTxt(x, steps, disp)).join(', ');
+    })();
+    const menu = !ex.menuOpen ? '' : `<div class="ex-menu" role="menu" aria-label="${esc(ex.name || 'Exercise')} options">
+        ${steps ? '' : `<button type="button" role="menuitem" data-act="exOpts" data-e="${ei}">Reps, time and weight options</button>`}
+        ${steps ? '' : `<button type="button" role="menuitem" data-act="machSheet" data-e="${ei}">${ex.machine ? 'Change machine brand' : 'Add a machine brand'}</button>`}
+        ${steps || !useReps ? '' : `<button type="button" role="menuitem" data-act="exDrops" data-e="${ei}">${drops ? 'Hide drop sets' : 'Add drop sets'}</button>`}
+        ${ex.rows.length > 1 ? `<button type="button" role="menuitem" data-act="rmSet" data-e="${ei}">Remove last set</button>` : ''}
+        <button type="button" role="menuitem" class="danger" data-act="rmEx" data-e="${ei}">Remove exercise</button>
+      </div>`;
     cards += `<div class="card ex">
-      <div class="ex-head"><input type="text" data-ac="ex" autocomplete="off" aria-label="Exercise" placeholder="Search or pick an exercise" data-f="name" data-e="${ei}" value="${esc(ex.name)}" id="exn_${ei}"><span class="scheme">${scheme}</span></div>
-      ${steps ? '' : machinePicker(ex, ei)}
-      ${last ? `<div class="last">Last (${fmtDay(last.date, { day: 'numeric', month: 'short' })}): ${last.sets.map(s => setTxt(s, steps, side ? { wmode: 'side', bar: o.bar } : last.ex)).join(', ')}${feelSet(last.feel) ? `<span class="last-feel"> · ${esc(feelTxt(last.feel))}</span>` : ''}</div>` : `<div class="last">No history for this exercise yet.</div>`}
+      <div class="ex-head"><input type="text" data-ac="ex" autocomplete="off" aria-label="Exercise" placeholder="Search or pick an exercise" data-f="name" data-e="${ei}" value="${esc(ex.name)}" id="exn_${ei}"><button type="button" class="ex-more" data-act="exMenu" data-e="${ei}" aria-haspopup="menu" aria-expanded="${!!ex.menuOpen}" aria-label="More for ${esc(ex.name || 'this exercise')}">${more}</button>${menu}</div>
+      <div class="ex-meta">${[scheme, ex.machine && !steps ? `<button type="button" class="mach-tag" data-act="machSheet" data-e="${ei}" aria-label="Machine brand: ${esc(ex.machine)}. Change">${esc(ex.machine)}</button>` : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</div>
+      ${last ? `<div class="last">Last time <span class="last-d">${fmtDay(last.date, { day: 'numeric', month: 'short' })}</span> · ${lastTxt}${feelSet(last.feel) ? `<span class="last-feel"> · ${esc(feelTxt(last.feel))}</span>` : ''}</div>` : `<div class="last">First time logging this.</div>`}
       ${hintFor(ex, last)}
       ${opts}
       <div class="sets">${rows}</div>
       ${sideNote}
-      <div class="ex-foot"><button class="linkbtn" data-act="addSet" data-e="${ei}">+ Set</button>${ex.rows.length > 1 ? `<button class="linkbtn" data-act="rmSet" data-e="${ei}">− Set</button>` : ''}${steps ? '' : `<button class="linkbtn" data-act="exOpts" data-e="${ei}" aria-expanded="${!!ex.optOpen}">${ex.optOpen ? 'Done' : 'Options'}</button>`}<button class="linkbtn" style="margin-left:auto;color:var(--muted)" data-act="rmEx" data-e="${ei}">Remove exercise</button></div>
+      <button type="button" class="ex-addset" data-act="addSet" data-e="${ei}">+ Add set</button>
     </div>`;
   });
   d.wods = d.wods || []; cards += d.wods.map(wodCard).join('');
@@ -1273,13 +1290,17 @@ function viewTrain() {
   const picker = groups.length ? `<select id="customPick" class="custom-pick" aria-label="Add an exercise you've done before"><option value="">+ Add a previous exercise</option>${groups.map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>` : '';
   const customHead = custom ? `<div class="card custom-head"><label class="f">Session name (optional)<input type="text" data-f="title" id="sessTitle" placeholder="e.g. Quick arms, hotel gym" value="${esc(d.title || '')}"></label>
       ${d.exercises.length ? '' : `<div class="small muted">Build a session that fits the time you've got. Pick exercises from your split below and their last weights fill in, or add any exercise by name.</div>`}</div>` : '';
-  return `<section class="sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${segH}
+  return `<section class="sec train-sec"><h2>Session <span class="aside">${fmtDay(S.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h2>${segH}
     ${saved ? `<div class="small muted">Saved session. Changes overwrite it when you save again.</div>` : ''}</section>
     ${customHead}
     ${cards}
-    <div class="add-ex-row">${picker}<button class="btn ghost" data-act="addEx">+ Add ${picker ? 'a new ' : 'an '}exercise</button></div>
-    <div class="add-ex-row"><button class="btn ghost" data-act="cardioAdd">+ Add cardio (run, swim, bike, row)</button></div>
-    ${d.wods.length ? '' : `<div class="add-ex-row"><button class="btn ghost" data-act="wodAdd">+ Add a WOD (CrossFit-style: for time, AMRAP, EMOM)</button></div>`}
+    ${S.trainAdd ? `<div class="card add-block">
+        <div class="add-block-h"><b>Add to this workout</b><button type="button" class="btn sm ghost" data-act="trainAdd">Close</button></div>
+        ${picker}
+        <button type="button" class="add-opt" data-act="addEx"><b>${picker ? 'New exercise' : 'Exercise'}</b><span>Search the exercise list or type any name</span></button>
+        <button type="button" class="add-opt" data-act="cardioAdd"><b>Cardio</b><span>Run, swim, bike or row, with pace and PBs</span></button>
+        ${d.wods.length ? '' : `<button type="button" class="add-opt" data-act="wodAdd"><b>WOD</b><span>CrossFit-style: for time, AMRAP or EMOM</span></button>`}
+      </div>` : `<button type="button" class="btn ghost add-main" data-act="trainAdd">+ Add exercise, cardio or WOD</button>`}
     ${feelCard(d.feel)}
     <label class="f">Session notes<textarea id="sessNote" data-f="note" placeholder="Anything else worth remembering about today">${esc(d.note)}</textarea></label>
     ${saved ? (S.confirmSession ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Delete this ${custom ? (d.title || 'custom') : S.trainDay} session? <button class="btn danger sm" data-act="delSession">Delete</button><button class="btn ghost sm" data-act="cancelDelSession">Keep it</button></div>` : `<div><button class="linkbtn" style="color:var(--red)" data-act="askDelSession">Delete this session</button></div>`) : ''}
@@ -3781,6 +3802,8 @@ document.addEventListener('change', e => {
   saveConfig(cfg);
 });
 document.addEventListener('click', e => {
+  // Tapping anywhere outside an exercise's ⋯ menu closes it.
+  if (S.tab === 'train' && !e.target.closest?.('.ex-menu, .ex-more')) { const ex = S.drafts?.[draftKey()]?.exercises || []; if (ex.some(x => x.menuOpen)) { ex.forEach(x => { x.menuOpen = false; }); if (!e.target.closest('[data-act]')) render(); } }
   const o = e.target.classList?.contains('ovl') ? e.target : null;
   if (o) { if (o.dataset.ovl === 'add') S.addOpen = false; else S.panel = null; render(); }
 });
@@ -3856,6 +3879,10 @@ document.addEventListener('click', async e => {
     }
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
     case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
+    case 'feelTags': { const d = getDraft(); d.feel = d.feel || { mood: 0, energy: '', tags: [] }; d.feel.tagsOpen = true; persistDraft(); render(); break; }
+    case 'trainAdd': S.trainAdd = !S.trainAdd; render(); break;
+    case 'exMenu': { const all = D().exercises; const ex = all[b.dataset.e]; const open = !ex.menuOpen; all.forEach(x => { x.menuOpen = false; }); ex.menuOpen = open; render(); if (open) setTimeout(() => document.querySelector('.ex-menu [role=menuitem]')?.focus(), 0); break; }
+    case 'exDrops': { const ex = D().exercises[b.dataset.e]; const on = !(ex.showDrops || ex.rows.some(r => r.drop)); ex.showDrops = on; if (!on) ex.rows.forEach(r => { r.drop = null; }); ex.menuOpen = false; persistDraft(); render(); break; }
     case 'feelMood': case 'feelEnergy': case 'feelTag': {
       const d = getDraft(); const f = (d.feel = d.feel || { mood: 0, energy: '', tags: [] }); const v = b.dataset.v;
       const act = b.dataset.act;
@@ -3864,7 +3891,7 @@ document.addEventListener('click', async e => {
       else f.tags = f.tags.includes(v) ? f.tags.filter(x => x !== v) : [...f.tags, v];
       persistDraft(); render(); break;
     }
-    case 'exOpts': { const ex = D().exercises[b.dataset.e]; ex.optOpen = !ex.optOpen; persistDraft(); render(); break; }
+    case 'exOpts': { const ex = D().exercises[b.dataset.e]; ex.optOpen = !ex.optOpen; ex.menuOpen = false; persistDraft(); render(); break; }
     case 'exTrack': { const ex = D().exercises[b.dataset.e]; ex.track = b.dataset.v; saveExPref(ex.name, { track: ex.track }); persistDraft(); render(); break; }
     case 'exWmode': {
       const ex = D().exercises[b.dataset.e]; const o = exo(ex); const v = b.dataset.v; if (o.wmode === v) break;
@@ -3872,9 +3899,9 @@ document.addEventListener('click', async e => {
       for (const r of ex.rows) { r.kg = conv(r.kg); if (r.drop) r.drop.kg = conv(r.drop.kg); }
       ex.wmode = v; saveExPref(ex.name, { wmode: v }); persistDraft(); render(); break;
     }
-    case 'rmSet': { D().exercises[b.dataset.e].rows.pop(); persistDraft(); render(); break; }
+    case 'rmSet': { const ex = D().exercises[b.dataset.e]; ex.rows.pop(); ex.menuOpen = false; persistDraft(); render(); break; }
     case 'rmEx': { D().exercises.splice(+b.dataset.e, 1); persistDraft(); render(); break; }
-    case 'cardioAdd': { const d = getDraft(); d.cardio = d.cardio || []; const prev = d.cardio[d.cardio.length - 1]; d.cardio.push(newCardio(prev?.type || lastCardioType())); persistDraft(); render(); setTimeout(() => document.getElementById(`c${d.cardio.length - 1}_dist`)?.scrollIntoView({ block: 'center' }), 50); break; }
+    case 'cardioAdd': { S.trainAdd = false; const d = getDraft(); d.cardio = d.cardio || []; const prev = d.cardio[d.cardio.length - 1]; d.cardio.push(newCardio(prev?.type || lastCardioType())); persistDraft(); render(); setTimeout(() => document.getElementById(`c${d.cardio.length - 1}_dist`)?.scrollIntoView({ block: 'center' }), 50); break; }
     case 'cardioRest': {
       S.trainDay = 'Custom'; const picks = lsGet('rl:trainPick') || {}; picks[S.date] = 'Custom'; lsSet('rl:trainPick', picks);
       const d = getDraft(); d.cardio = d.cardio || []; if (!d.cardio.length) d.cardio.push(newCardio(lastCardioType())); persistDraft(); render(); break;
@@ -3890,7 +3917,7 @@ document.addEventListener('click', async e => {
       cardioSwEnd(); render(); break;
     }
     case 'cardioMetric': S.cardioMetric = b.dataset.v; render(); break;
-    case 'wodAdd': { const d = getDraft(); d.wods = d.wods || []; d.wods.push(newWod()); persistDraft(); render(); setTimeout(() => document.getElementById(`w${d.wods.length - 1}_name`)?.scrollIntoView({ block: 'center' }), 50); break; }
+    case 'wodAdd': S.trainAdd = false; { const d = getDraft(); d.wods = d.wods || []; d.wods.push(newWod()); persistDraft(); render(); setTimeout(() => document.getElementById(`w${d.wods.length - 1}_name`)?.scrollIntoView({ block: 'center' }), 50); break; }
     case 'wodDel': { if (S.wt?.wi === +b.dataset.w) wodTimerEnd(); getDraft().wods.splice(+b.dataset.w, 1); persistDraft(); render(); break; }
     case 'wodType': { const w = getDraft().wods[+b.dataset.w]; w.type = b.dataset.v; w.res = { m: '', s: '', r: '', x: '' }; persistDraft(); render(); break; }
     case 'wodRx': { getDraft().wods[+b.dataset.w].rx = b.dataset.v; persistDraft(); render(); break; }
@@ -3911,7 +3938,7 @@ document.addEventListener('click', async e => {
       if (t.mode === 'up') { w.res.m = Math.floor(secs / 60); w.res.s = secs % 60; persistDraft(); toast(`Time saved: ${fmtSecs(secs)}`); }
       wodTimerEnd(); break;
     }
-    case 'machSheet': S.machSheet = { ei: +b.dataset.e, edit: null }; openMachSheet(); break;
+    case 'machSheet': { const ex = getDraft().exercises[+b.dataset.e]; if (ex) ex.menuOpen = false; S.machSheet = { ei: +b.dataset.e, edit: null }; openMachSheet(); render(); break; }
     case 'machClose': S.machSheet = null; document.getElementById('sheetRoot').innerHTML = ''; break;
     case 'machEdit': S.machSheet.edit = b.dataset.v; openMachSheet(); break;
     case 'machCancelEdit': S.machSheet.edit = null; openMachSheet(); break;
@@ -3928,7 +3955,7 @@ document.addEventListener('click', async e => {
       else applyMachine(ex, v); break;
     }
     case 'machineCancel': { const ex = D().exercises[+b.dataset.e]; ex.machineEdit = false; delete ex.machineTyped; render(); break; }
-    case 'addEx': { D().exercises.push({ name: '', sets: 3, min: 8, max: 12, rows: [0, 1, 2].map(() => ({ kg: '', reps: '', partials: '', drop: null })) }); persistDraft(); render(); setTimeout(() => document.getElementById('exn_' + (D().exercises.length - 1))?.focus(), 0); break; }
+    case 'addEx': { S.trainAdd = false; D().exercises.push({ name: '', sets: 3, min: 8, max: 12, rows: [0, 1, 2].map(() => ({ kg: '', reps: '', partials: '', drop: null })) }); persistDraft(); render(); setTimeout(() => document.getElementById('exn_' + (D().exercises.length - 1))?.focus(), 0); break; }
     case 'saveSession': saveSession(); break;
     case 'askDelSession': S.confirmSession = true; render(); break;
     case 'cancelDelSession': S.confirmSession = false; render(); break;
