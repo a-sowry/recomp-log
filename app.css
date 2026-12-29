@@ -1019,3 +1019,7 @@ nav.tabs button[aria-current="page"] { font-weight: 700; }
 .chip.k { color: var(--ink); font-weight: 600; }
 /* Progress tables: exercise names read as names, left aligned */
 td .linkbtn { color: var(--ink); text-align: left; font-weight: 600; }
+/* Softer macro bars: same colour meaning (protein red, carbs blue, fat yellow), less shouty */
+:root:not([data-style="soft"]) .macro .bar { height: 8px; border-radius: 999px; }
+:root:not([data-style="soft"]) .macro .bar i { border-radius: 999px; background: color-mix(in srgb, var(--c, var(--ink)) 68%, var(--surface)); }
+:root:not([data-style="soft"]) .grow-chip .garden-bar i { background: color-mix(in srgb, var(--green) 70%, var(--surface)); }
