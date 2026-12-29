@@ -986,3 +986,36 @@ html { scroll-padding-bottom: 170px; }
 [data-style="soft"] .seg.days button { box-shadow: none; }
 [data-style="soft"] .seg.days button[aria-pressed="true"] { box-shadow: var(--shadow); }
 .ex-menu button.danger { color: color-mix(in srgb, var(--red) 82%, var(--ink)); }
+
+/* ---------- Design pass (all tabs): one type voice, flat surfaces, segmented switches ---------- */
+/* Sentence case everywhere: the only all-caps left is the REFYNE wordmark and small badges. */
+.sec > h2 { text-transform: none; letter-spacing: 0; font-size: 20px; color: var(--ink); }
+.sec > h2 .aside { color: var(--muted); }
+.datenav .label, .week .d, .sheet h3, .ps-l, .ac-head, .wod-cols, .timer-lbl { text-transform: none; letter-spacing: 0; }
+.macro .k { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 600; font-size: 14px; }
+.slotlabel { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 600; font-size: 15px; color: var(--ink); }
+th { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+.stat3 .s span { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+.tile-k { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+nav.tabs button { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 500; font-size: 12px; }
+nav.tabs button[aria-current="page"] { font-weight: 700; }
+/* Flat weekly summary: a divided grid instead of grey boxes inside a card */
+.wk-grid { gap: 0; }
+.wk-tile, [data-style="soft"] .wk-tile { background: none; border-radius: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+.wk-grid .wk-tile:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--line); }
+.wk-grid .wk-tile:nth-child(odd) { padding-right: 14px; }
+.wk-grid .wk-tile:nth-child(-n+2) { border-top: 0; padding-top: 2px; }
+.wk-k { font-weight: 500; }
+/* The forest/garden strip on Food sits in the card instead of a box inside it */
+.grow-chip { background: none; border-radius: 0; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+[data-style="soft"] .grow-chip { background: none; }
+/* Progress view switch matches the Train day picker */
+.seg.prog-seg { flex-wrap: nowrap; gap: 2px; padding: 3px; background: var(--sunk); border-radius: 12px; }
+.seg.prog-seg button { flex: 1 1 0; border: 0; background: transparent; border-radius: 9px; min-height: 38px; color: var(--ink); font-weight: 500; box-shadow: none; }
+.seg.prog-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+/* Macros on food rows read as quiet text, not four coloured badges */
+.chips:has(.chip.k) { gap: 2px 10px; }
+.chip.k, .chip.p, .chip.c, .chip.f { background: none; padding: 0; border-radius: 0; font-weight: 500; color: var(--muted); }
+.chip.k { color: var(--ink); font-weight: 600; }
+/* Progress tables: exercise names read as names, left aligned */
+td .linkbtn { color: var(--ink); text-align: left; font-weight: 600; }
