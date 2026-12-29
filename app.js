@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 88; // keep in step with VERSION in sw.js
+const APP_VERSION = 89; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -287,7 +287,7 @@ function installHelp() {
   const ua = navigator.userAgent; const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); const android = /Android/.test(ua);
   const iosSteps = `<ol class="install-steps"><li>Open <b>refynefit.net</b> in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="share-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg></span> at the bottom of the screen.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Refyne from your home screen and sign in there.</li></ol>`;
   const andSteps = `<ol class="install-steps"><li>Open <b>refynefit.net</b> in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu in the top corner.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then confirm.</li><li>Open Refyne from your home screen and sign in there.</li></ol>`;
-  return `<details class="install-help"${lsGet('rl:lastUser') ? '' : ' open'}><summary>Add Refyne to your home screen</summary>
+  return `<details class="install-help"><summary><span>Add Refyne to your home screen</span><span class="small muted">Opens full screen like a normal app · 30 seconds</span></summary>
     <div class="small">Refyne is a web app: no App Store needed. Added to your home screen, it opens full screen like a normal app and keeps you signed in.</div>
     <button type="button" class="btn sm" id="installBtn" data-act="installApp"${installPrompt ? '' : ' hidden'}>Install Refyne</button>
     ${ios ? iosSteps : android ? andSteps : `<div class="small"><b>On iPhone:</b></div>${iosSteps}<div class="small"><b>On Android:</b></div>${andSteps}`}
@@ -887,9 +887,16 @@ function viewToday() {
       for (const m of items) {
         const s = m.servings ?? 1;
         const mk = m.recipe ? 'R:' + m.recipe : m.food && (S.config?.foods || []).some(x => x.id === m.food) ? 'F:' + m.food : '';
-        log += `<div class="row"><div style="min-width:0"${mk ? ` class="meal-open" data-act="openMeal" data-k="${mk}" role="button" tabindex="0"` : ''}><div class="t">${esc(m.name)}${mk ? ' <span class="open-hint" aria-hidden="true">›</span>' : ''}${m.unitG ? ` <span class="small muted">${r0(m.unitG * s)} g</span>` : ''}</div>
-          <div class="chips"><span class="chip k">${r0(m.kcal * s)} kcal</span><span class="chip p">P ${r0(m.p * s)}</span><span class="chip c">C ${r0(m.c * s)}</span><span class="chip f">F ${r0(m.f * s)}</span></div></div>
-          <span class="rowbtns"><button class="starbtn" data-act="favToggle" data-k="L:${m.id}" aria-pressed="${isFav(m.name)}" aria-label="${isFav(m.name) ? 'Remove from' : 'Add to'} favourites">${starSVG(isFav(m.name))}</button><button class="xbtn" data-act="delMeal" data-id="${m.id}" aria-label="Remove ${esc(m.name)}" title="Remove">×</button><div class="stepper"><button data-act="serv" data-id="${m.id}" data-d="-0.5" aria-label="Less"${s <= 0.5 ? ' disabled' : ''}>−</button><span>${s}×</span><button data-act="serv" data-id="${m.id}" data-d="0.5" aria-label="More">+</button></div></span></div>`;
+        const fav = isFav(m.name); const open = S.openRow === m.id;
+        const trash = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>';
+        log += `<div class="row frow${open ? ' open' : ''}">
+          <div class="frow-main" data-act="rowOpen" data-id="${m.id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(m.name)}, more options">
+            <div class="t">${esc(m.name)}${fav ? ' <span class="fav-dot" aria-label="Favourite">★</span>' : ''}${m.unitG ? ` <span class="small muted">${r0(m.unitG * s)} g</span>` : ''}</div>
+            <div class="chips"><span class="chip k">${r0(m.kcal * s)} kcal</span><span class="chip p">P ${r0(m.p * s)}</span><span class="chip c">C ${r0(m.c * s)}</span><span class="chip f">F ${r0(m.f * s)}</span></div>
+          </div>
+          <div class="stepper">${s <= 0.5 ? `<button data-act="delMeal" data-id="${m.id}" aria-label="Remove ${esc(m.name)}" class="st-del">${trash}</button>` : `<button data-act="serv" data-id="${m.id}" data-d="-0.5" aria-label="Less">−</button>`}<span>${s}×</span><button data-act="serv" data-id="${m.id}" data-d="0.5" aria-label="More">+</button></div>
+          ${open ? `<div class="frow-acts">${mk ? `<button type="button" data-act="openMeal" data-k="${mk}">Recipe and details</button>` : ''}<button type="button" data-act="favToggle" data-k="L:${m.id}" aria-pressed="${fav}">${fav ? 'Remove from favourites' : 'Add to favourites'}</button><button type="button" class="danger" data-act="delMeal" data-id="${m.id}">Delete</button></div>` : ''}
+        </div>`;
       }
     }
   }
@@ -3624,7 +3631,7 @@ function openSettings() {
       <div class="split-body">
         <div class="small muted">Tap a day to change its name, weekdays or exercises. The Train tab opens on the right day automatically. Tap Save at the bottom when you're done.</div>
         <div id="splitDays">${sl.map((sd, di) => dayEditor(sd, prog[sd.name] || [], di)).join('')}</div>
-        <div><button type="button" class="btn ghost sm" data-act="pgAddDay">+ Add a training day</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="pgAddDay">+ Add a training day</button><button type="button" class="btn ghost sm" data-act="pgStarter">Use the starter split</button><button type="button" class="btn ghost sm" data-act="pgClear">Clear my split</button></div>
       </div>
     </details>`;
   document.getElementById('sheetRoot').innerHTML = `<div class="sheet" id="sheet"><div class="panel"><form class="wrap" id="settingsForm">
@@ -3684,7 +3691,7 @@ function openSettings() {
       <div class="chips">${SUPP_SUGGEST.filter(n => !(S.config?.supps || []).some(x => x.name === n)).map(n => `<button type="button" class="chip k chipbtn" data-act="suppQuick" data-v="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>
     </div>
     ${ed}
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Save</button><button type="button" class="btn ghost sm" data-act="pgStarter">Use the starter split</button><button type="button" class="btn ghost sm" data-act="pgClear">Clear my split</button></div>
+    <div class="set-save"><button class="btn" type="submit">Save changes</button></div>
     <div class="card" style="display:grid;gap:10px"><div class="slotlabel" style="padding-top:0">Your data</div>
       <div class="small muted">${store.outbox.length ? `${store.outbox.length} change${store.outbox.length > 1 ? 's' : ''} waiting to sync.` : 'Everything is synced to your account.'}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3722,7 +3729,56 @@ function openSettings() {
       ${S.confirmSignOut ? `<div class="small">${store.outbox.length ? `<b class="down-txt">${store.outbox.length} change${store.outbox.length > 1 ? 's' : ''} haven't synced yet and will be lost.</b> ` : ''}Sign out of this phone?</div><div style="display:flex;gap:8px"><button type="button" class="btn danger sm" data-act="signOut">Sign out</button><button type="button" class="btn ghost sm" data-act="cancelSignOut">Stay signed in</button></div>` : `<div><button type="button" class="btn ghost sm" data-act="askSignOut">Sign out</button></div>`}
     </div>
   </form></div></div>`;
+  layoutSettings(T);
   if (keepScroll) { const pn = document.querySelector('.sheet .panel'); if (pn) pn.scrollTop = keepScroll; }
+}
+/* Settings as a grouped list: each section collapses to one row showing its current value, like an iPhone settings page.
+   Rearranges the rendered cards so every control keeps working exactly as before. */
+function layoutSettings(T) {
+  const form = document.getElementById('settingsForm'); if (!form) return;
+  S.setOpen = S.setOpen || {};
+  const fs = foodShown(); const supps = (S.config?.supps || []).length; const th = findTheme(S.config?.theme)?.name || 'Chalk';
+  const sl = splitList();
+  const vals = {
+    'Daily targets': T.kcal ? `${T.kcal.toLocaleString()} kcal · ${T.p} g protein` : 'Not set yet',
+    'Water': `${(waterGoal() / 1000).toLocaleString()} L a day`,
+    'Logging sets': halfRepsOn() ? 'Half reps on' : 'Standard',
+    'Rest timer': S.config?.timerHidden ? 'Hidden' : timerPresets().map(fmtRest).join(' · '),
+    'Food page': `${Object.values(fs).filter(Boolean).length} of 5 shown`,
+    'Meal plan': `${(S.config?.foods || []).length} meals`,
+    'Supplements': supps ? `${supps} added` : 'None yet',
+    'Background colour': th.replace(/ \(.*\)/, ''),
+    'Grow something': gardenOn() ? gm().label : 'Hidden',
+    'Your data': store.outbox.length ? `${store.outbox.length} waiting to sync` : 'Synced',
+    'Account': S.user?.email || '',
+  };
+  const cards = {};
+  form.querySelectorAll(':scope > .card').forEach(c => {
+    const lbl = c.querySelector(':scope > .slotlabel:first-child');
+    if (lbl) {
+      const title = lbl.textContent.trim(); const d = document.createElement('details');
+      d.className = 'card set-sec'; d.dataset.sec = title; if (S.setOpen[title]) d.open = true;
+      d.innerHTML = `<summary><span class="ss-t">${esc(title)}</span><span class="ss-v">${esc(vals[title] || '')}</span></summary>`;
+      const body = document.createElement('div'); body.className = 'ss-body'; lbl.remove();
+      while (c.firstChild) body.appendChild(c.firstChild);
+      d.appendChild(body); c.replaceWith(d); cards[title] = d;
+      d.addEventListener('toggle', () => { S.setOpen[title] = d.open; });
+    } else if (c.id === 'splitEditor') cards['Training split'] = c;
+    else if (c.classList.contains('methods-cta')) cards["How it's calculated"] = c;
+  });
+  // Help: how it's calculated, support, feedback and privacy together
+  const help = document.createElement('div'); help.className = 'card set-links';
+  const fb = cards.Account?.querySelector('details.fb'), pv = cards.Account?.querySelector('details.privacy');
+  help.innerHTML = `<a class="set-link" href="https://refynefit.net/support.html" target="_blank" rel="noopener">Help and support<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
+  if (fb) help.appendChild(fb); if (pv) help.appendChild(pv);
+  const groups = [['Your plan', ['Daily targets', 'Water', 'Training split']], ['Training', ['Logging sets', 'Rest timer']], ['Food', ['Food page', 'Meal plan', 'Supplements']],
+    ['Look and feel', ['Background colour', 'Grow something']], ['Help', ["How it's calculated", help]], ['Account', ['Your data', 'Account']]];
+  const save = form.querySelector('.set-save');
+  for (const [g, items] of groups) {
+    const h = document.createElement('div'); h.className = 'set-group'; h.textContent = g; form.insertBefore(h, save);
+    for (const it of items) { const el = typeof it === 'string' ? cards[it] : it; if (el) form.insertBefore(el, save); }
+  }
+  if (save) form.appendChild(save);
 }
 const WD = [[1, 'M'], [2, 'T'], [3, 'W'], [4, 'T'], [5, 'F'], [6, 'S'], [0, 'S']];
 const WD_LONG = { 0: 'Sunday', 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday' };
@@ -3879,6 +3935,7 @@ document.addEventListener('click', async e => {
     }
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
     case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
+    case 'rowOpen': S.openRow = S.openRow === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'feelTags': { const d = getDraft(); d.feel = d.feel || { mood: 0, energy: '', tags: [] }; d.feel.tagsOpen = true; persistDraft(); render(); break; }
     case 'trainAdd': S.trainAdd = !S.trainAdd; render(); break;
     case 'exMenu': { const all = D().exercises; const ex = all[b.dataset.e]; const open = !ex.menuOpen; all.forEach(x => { x.menuOpen = false; }); ex.menuOpen = open; render(); if (open) setTimeout(() => document.querySelector('.ex-menu [role=menuitem]')?.focus(), 0); break; }
