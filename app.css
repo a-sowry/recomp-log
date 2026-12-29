@@ -920,3 +920,12 @@ details.dayedit[open] > summary::after { transform: rotate(-135deg); margin-top:
 /* exercise logging options (reps / time / both, total or per-side weight) */
 .ex-opts { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); }
 .ex-opts .seg { flex-wrap: wrap; }
+
+/* workout check-in */
+.card.feel { display: grid; gap: 12px; }
+.feel-row { display: grid; gap: 6px; }
+.feel-l { font-size: 13px; color: var(--muted); }
+.feel-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.feel-tag { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.feel-tag[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.last-feel { color: var(--muted); }

@@ -83,7 +83,7 @@ function toast(msg, action) { // action: { label, fn } adds a button, e.g. Undo
   document.body.appendChild(t);
   setTimeout(() => t.remove(), action ? 5000 : 2200);
 }
-const APP_VERSION = 84; // keep in step with VERSION in sw.js
+const APP_VERSION = 85; // keep in step with VERSION in sw.js
 // Running inside the iPhone app (Capacitor) rather than a browser.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const nativePlugin = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
@@ -1045,9 +1045,31 @@ function lastFor(name, beforeDate, machine = '') {
   for (const s of sessionsSorted()) {
     if (s.date >= beforeDate) continue;
     const e = (s.exercises || []).find(x => x.name === name && (x.machine || '') === (machine || ''));
-    if (e && e.sets?.length) return { date: s.date, sets: e.sets, ex: e };
+    if (e && e.sets?.length) return { date: s.date, sets: e.sets, ex: e, feel: s.feel };
   }
   return null;
+}
+/* ---------- How the workout felt: optional check-in saved with the session ---------- */
+const FEEL_MOOD = ['Rough', 'Meh', 'OK', 'Good', 'Great'];
+const FEEL_ENERGY = [['low', 'Low'], ['ok', 'Normal'], ['high', 'High']];
+const FEEL_TAGS = ['Tired', 'Slept badly', 'Hungry', 'Too full', 'Stressed', 'Sore', 'Sick', 'Niggle or pain', 'Rushed', 'Low motivation', 'Strong', 'Focused', 'Great pump'];
+const feelSet = f => !!(f && (f.mood || f.energy || f.tags?.length));
+function feelTxt(f) {
+  if (!feelSet(f)) return '';
+  const bits = [];
+  if (f.mood) bits.push(`felt ${FEEL_MOOD[f.mood - 1].toLowerCase()}`);
+  if (f.energy) bits.push(`${(FEEL_ENERGY.find(e => e[0] === f.energy) || [, ''])[1].toLowerCase()} energy`);
+  if (f.tags?.length) bits.push(f.tags.join(', ').toLowerCase());
+  return bits.join(' · ');
+}
+function feelCard(f) {
+  f = f || {};
+  return `<div class="card feel">
+    <div><b>How did it feel?</b> <span class="small muted">Optional. Helps explain your good and bad days.</span></div>
+    <div class="feel-row"><span class="feel-l">Overall</span><div class="seg seg-wrap" role="group" aria-label="Overall feeling">${FEEL_MOOD.map((m, i) => `<button type="button" data-act="feelMood" data-v="${i + 1}" aria-pressed="${f.mood === i + 1}">${m}</button>`).join('')}</div></div>
+    <div class="feel-row"><span class="feel-l">Energy</span><div class="seg" role="group" aria-label="Energy">${FEEL_ENERGY.map(([v, l]) => `<button type="button" data-act="feelEnergy" data-v="${v}" aria-pressed="${f.energy === v}">${l}</button>`).join('')}</div></div>
+    <div class="feel-row"><span class="feel-l">Anything that affected it?</span><div class="feel-tags" role="group" aria-label="Things that affected the workout">${FEEL_TAGS.map(t => `<button type="button" class="feel-tag" data-act="feelTag" data-v="${esc(t)}" aria-pressed="${!!f.tags?.includes(t)}">${t}</button>`).join('')}</div></div>
+  </div>`;
 }
 // Half reps (partials) column: on if you've turned it on, or if you've ever logged them.
 function halfRepsOn() { const h = S.config?.halfReps; if (h === true || h === false) return h; return Object.values(S.sessions).some(s => (s.exercises || []).some(e => (e.sets || []).some(x => x.partials || x.drop?.partials))); }
@@ -1154,7 +1176,7 @@ function getDraft() {
   const prog = program()[S.trainDay] || [];
   let d;
   if (existing) {
-    d = { note: existing.note || '', title: existing.name || '', wods: (existing.wods || []).map(wodToDraft), cardio: (existing.cardio || []).map(cardioToDraft), exercises: existing.exercises.map((e, i) => {
+    d = { note: existing.note || '', title: existing.name || '', feel: existing.feel ? { mood: existing.feel.mood || 0, energy: existing.feel.energy || '', tags: [...(existing.feel.tags || [])] } : null, wods: (existing.wods || []).map(wodToDraft), cardio: (existing.cardio || []).map(cardioToDraft), exercises: existing.exercises.map((e, i) => {
       const p = prog.find(x => x.name === e.name) || prog[i] || {};
       return toSide({ name: e.name, machine: e.machine || '', sets: p.sets || e.sets.length, min: p.min, max: p.max, unit: p.unit, track: e.track || 'reps', wmode: e.wmode || 'total', bar: e.bar ?? 20,
         rows: e.sets.map(s => ({ kg: s.kg, reps: s.reps || '', secs: s.secs || '', partials: s.partials || '', drop: s.drop ? { kg: s.drop.kg, reps: s.drop.reps, partials: s.drop.partials || '' } : null })) });
@@ -1232,7 +1254,7 @@ function viewTrain() {
     cards += `<div class="card ex">
       <div class="ex-head"><input type="text" data-ac="ex" autocomplete="off" aria-label="Exercise" placeholder="Search or pick an exercise" data-f="name" data-e="${ei}" value="${esc(ex.name)}" id="exn_${ei}"><span class="scheme">${scheme}</span></div>
       ${steps ? '' : machinePicker(ex, ei)}
-      ${last ? `<div class="last">Last (${fmtDay(last.date, { day: 'numeric', month: 'short' })}): ${last.sets.map(s => setTxt(s, steps, side ? { wmode: 'side', bar: o.bar } : last.ex)).join(', ')}</div>` : `<div class="last">No history for this exercise yet.</div>`}
+      ${last ? `<div class="last">Last (${fmtDay(last.date, { day: 'numeric', month: 'short' })}): ${last.sets.map(s => setTxt(s, steps, side ? { wmode: 'side', bar: o.bar } : last.ex)).join(', ')}${feelSet(last.feel) ? `<span class="last-feel"> · ${esc(feelTxt(last.feel))}</span>` : ''}</div>` : `<div class="last">No history for this exercise yet.</div>`}
       ${hintFor(ex, last)}
       ${opts}
       <div class="sets">${rows}</div>
@@ -1258,7 +1280,8 @@ function viewTrain() {
     <div class="add-ex-row">${picker}<button class="btn ghost" data-act="addEx">+ Add ${picker ? 'a new ' : 'an '}exercise</button></div>
     <div class="add-ex-row"><button class="btn ghost" data-act="cardioAdd">+ Add cardio (run, swim, bike, row)</button></div>
     ${d.wods.length ? '' : `<div class="add-ex-row"><button class="btn ghost" data-act="wodAdd">+ Add a WOD (CrossFit-style: for time, AMRAP, EMOM)</button></div>`}
-    <label class="f">Session notes<textarea id="sessNote" data-f="note">${esc(d.note)}</textarea></label>
+    ${feelCard(d.feel)}
+    <label class="f">Session notes<textarea id="sessNote" data-f="note" placeholder="Anything else worth remembering about today">${esc(d.note)}</textarea></label>
     ${saved ? (S.confirmSession ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Delete this ${custom ? (d.title || 'custom') : S.trainDay} session? <button class="btn danger sm" data-act="delSession">Delete</button><button class="btn ghost sm" data-act="cancelDelSession">Keep it</button></div>` : `<div><button class="linkbtn" style="color:var(--red)" data-act="askDelSession">Delete this session</button></div>`) : ''}
     <div class="savebar${S.config?.timerHidden ? ' no-timer' : ''}">
       ${S.config?.timerHidden ? '' : `<div class="timer-wrap"><div class="timer-lbl">Rest timer</div><div class="timer" aria-label="Rest timer"><span class="clock" id="clock">${t.end ? '' : '0:00'}</span>
@@ -1590,6 +1613,7 @@ async function saveSession() {
   const cardio = (d.cardio || []).map(cardioFromDraft).filter(Boolean);
   if (!exercises.length && !wods.length && !cardio.length) { toast('Log reps or a time on at least one set, a WOD result, or a cardio distance or time first.'); return; }
   const doc = { date: S.date, day: S.trainDay, exercises, note: d.note || '' }; if (wods.length) doc.wods = wods; if (cardio.length) doc.cardio = cardio;
+  if (feelSet(d.feel)) doc.feel = { ...(d.feel.mood ? { mood: d.feel.mood } : {}), ...(d.feel.energy ? { energy: d.feel.energy } : {}), ...(d.feel.tags?.length ? { tags: d.feel.tags } : {}) };
   if (S.trainDay === 'Custom' && (d.title || '').trim()) doc.name = d.title.trim();
   else if (S.trainDay === 'Custom' && cardio.length && !exercises.length && !wods.length) doc.name = [...new Set(cardio.map(cardioLabel))].join(' + ');
   if (S.ct) cardioSwEnd();
@@ -1611,7 +1635,7 @@ function historyFor(key) {
     if (!e || !e.sets?.length) continue;
     const best = e.sets.reduce((b, st) => e1rm(st) > e1rm(b) ? st : b, e.sets[0]);
     const top = e.sets.reduce((b, st) => (st.kg > b.kg || (st.kg === b.kg && st.reps > b.reps)) ? st : b, e.sets[0]);
-    out.push({ date: s.date, e1: e1rm(best), top, sets: e.sets, ex: e, hold: Math.max(0, ...e.sets.map(x => x.secs || 0)), src: s.source, week: s.week });
+    out.push({ date: s.date, e1: e1rm(best), top, sets: e.sets, ex: e, feel: s.feel, hold: Math.max(0, ...e.sets.map(x => x.secs || 0)), src: s.source, week: s.week });
   }
   return out;
 }
@@ -1694,7 +1718,7 @@ function viewProgress() {
   </section>
   <section class="sec"><h2>Every session <span class="aside">${h.length} logged</span></h2>
     <div class="card tablewrap"><table><thead><tr><th>Date</th><th>Sets</th></tr></thead><tbody>
-    ${h.slice().reverse().map(x => `<tr><td style="white-space:nowrap">${fmtDay(x.date, { day: 'numeric', month: 'short' })}${x.src === 'spreadsheet' ? `<div class="small muted">Sheet wk ${x.week}</div>` : ''}</td><td>${x.sets.map(s => setTxt(s, steps, x.ex)).join(', ')}</td></tr>`).join('')}
+    ${h.slice().reverse().map(x => `<tr><td style="white-space:nowrap">${fmtDay(x.date, { day: 'numeric', month: 'short' })}${x.src === 'spreadsheet' ? `<div class="small muted">Sheet wk ${x.week}</div>` : ''}</td><td>${x.sets.map(s => setTxt(s, steps, x.ex)).join(', ')}${feelSet(x.feel) ? `<div class="small muted">${esc(feelTxt(x.feel))}</div>` : ''}</td></tr>`).join('')}
     </tbody></table></div>
   </section>
   <section class="sec"><h2>Your program, first log vs latest</h2>
@@ -3832,6 +3856,14 @@ document.addEventListener('click', async e => {
     }
     case 'drop': { const r = D().exercises[b.dataset.e].rows[b.dataset.r]; r.drop = r.drop ? null : { kg: r.kg ? Math.max(0, Number(r.kg) - increment(D().exercises[b.dataset.e].name, Number(r.kg)) * 2) : '', reps: '', partials: '' }; persistDraft(); render(); break; }
     case 'addSet': { const ex = D().exercises[b.dataset.e]; const l = ex.rows[ex.rows.length - 1]; ex.rows.push({ kg: l?.kg ?? '', reps: '', secs: '', partials: '', drop: null, ph: l?.ph ?? '', phs: l?.phs ?? '' }); persistDraft(); render(); break; }
+    case 'feelMood': case 'feelEnergy': case 'feelTag': {
+      const d = getDraft(); const f = (d.feel = d.feel || { mood: 0, energy: '', tags: [] }); const v = b.dataset.v;
+      const act = b.dataset.act;
+      if (act === 'feelMood') f.mood = f.mood === +v ? 0 : +v;
+      else if (act === 'feelEnergy') f.energy = f.energy === v ? '' : v;
+      else f.tags = f.tags.includes(v) ? f.tags.filter(x => x !== v) : [...f.tags, v];
+      persistDraft(); render(); break;
+    }
     case 'exOpts': { const ex = D().exercises[b.dataset.e]; ex.optOpen = !ex.optOpen; persistDraft(); render(); break; }
     case 'exTrack': { const ex = D().exercises[b.dataset.e]; ex.track = b.dataset.v; saveExPref(ex.name, { track: ex.track }); persistDraft(); render(); break; }
     case 'exWmode': {
